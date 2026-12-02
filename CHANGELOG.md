@@ -22,15 +22,19 @@ API may change between minor releases until 1.0.
   `.required-mark`). Label text remains escaped and the semantic required
   constraint remains the accessible indication.
 - `RenderContext::inputControlKind()` and `RenderContext::inputStateValue()`
-  helpers for custom input renderers.
+  helpers for custom input renderers. `RenderContext::radioRequired()` and
+  `radioRequiredAttributes()` now accept any `Field`, so custom single-choice
+  renderers (for example card-style radios) can reuse the same required
+  projection without extending the final `RadioGroupField` class.
 - Conditionally required singular controls and radio groups expose
   `aria-required="true"` when native `required` is deferred as
   `data-kf-required`.
 - Comprehensive plain-PHP rendering showcase under `examples/actual-css/`,
   using the published Actual CSS 0.22.0 stylesheet as a vendored versioned
   asset. The same definition and state render through the default and Actual
-  CSS profiles; the example also covers renderer replacement and `FieldTypes`
-  substitution.
+  CSS profiles; the example also covers renderer replacement, `FieldTypes`
+  substitution and a custom semantic delivery-address field rendered both as
+  plain radios and as Actual CSS choice cards.
 - `docs/rendering-consolidation.md`, recording confirmed friction, implemented
   improvements, solutions that required no API change and deferred proposals.
 
@@ -39,6 +43,8 @@ API may change between minor releases until 1.0.
 - `FormTheme` is unchanged; `RequiredMarkerProvider` is opt-in.
 - `ThemeContext`, `RenderContext::attributes()` and
   `RenderContext::controlAttributes()` only gain optional trailing parameters.
+  Widening `radioRequired()` and `radioRequiredAttributes()` from
+  `RadioGroupField` to `Field` is source-compatible for existing callers.
 - Hidden fields still receive `RenderPart::Control`; themes can now distinguish
   them with `ControlKind::Hidden`. Hidden mirrors inside readonly and custom
   element controls remain undecorated submission plumbing.

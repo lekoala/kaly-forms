@@ -32,7 +32,7 @@ as a versioned local asset and no frontend build pipeline.
 | Add a class to each radio/checkbox item label | Theme alone | Not sufficient: Actual CSS styles inputs with `.check`/`.radio` but lays out their wrapping labels with `.choice`. The item label is structure emitted by the group renderer, so a narrow renderer override remains the correct compatible axis. |
 | Show a required marker as a CSS pseudo-element | `ThemeContext::required()` on `Label`/`Legend` | Already sufficient when the design system accepts pseudo-elements. |
 | Insert Actual CSS `.required-mark` markup inside a label/legend | Theme attributes alone | Not sufficient: attributes cannot add child markup. A general label HTML hook would make the theme a second renderer. |
-| Replace control markup while retaining semantics | `NodeRendererRegistry` | Already sufficient and validated by the showcase. |
+| Replace control markup while retaining semantics | `NodeRendererRegistry` | Sufficient and validated by the showcase, including a custom semantic delivery-address field rendered as plain radios in one profile and as Actual CSS choice cards in another. |
 | Substitute a concrete implementation for a semantic field concept | `FieldTypes` | Already sufficient and validated by the date-field substitution in the showcase. |
 | Distinguish global and inline errors | `RenderPart::Errors` plus `$node === null` | Sufficient; now documented and tested rather than expanded. |
 | Distinguish hidden submission controls | No explicit metadata | Real gap for safe decoration; fixed through `ControlKind::Hidden` without removing the existing decoration hook. |
@@ -63,13 +63,18 @@ as a versioned local asset and no frontend build pipeline.
 - Added `RenderContext::inputControlKind()` and `inputStateValue()` so custom
   input renderers can reuse effective input-type classification and
   password-value omission instead of duplicating security-sensitive logic.
+- Widened `RenderContext::radioRequired()` and `radioRequiredAttributes()` to
+  accept any `Field`, because the choice-cards example demonstrated that a
+  custom radio-like field otherwise had to duplicate required projection when
+  the final `RadioGroupField` class could not be extended.
 - Conditionally required singular controls and required radio groups expose
   `aria-required` when native `required` is deferred.
 - Added regression tests for control metadata, input type overrides, password
   value omission, custom renderer compatibility, required markers, conditional
-  required metadata, hidden mirrors, global versus inline errors, escaping and
-  accessibility associations.
-- Added the comprehensive plain-PHP Actual CSS showcase.
+  required metadata, hidden mirrors, global versus inline errors, escaping,
+  accessibility associations and cross-profile choice-card submission semantics.
+- Added the comprehensive plain-PHP Actual CSS showcase, including Actual CSS
+  choice cards as an advanced custom-component integration.
 
 ## Problems resolved without API changes
 
@@ -112,7 +117,8 @@ The release is pre-1.0, but the changes are intended to be additive:
 - Existing calls to `RenderContext::attributes()` and `controlAttributes()`
   remain valid because the new parameters are optional. The input type/value
   helpers are additive methods; custom renderers that do not use them keep
-  working.
+  working. Widening the radio-required helper parameters to `Field` is
+  source-compatible for callers passing `RadioGroupField`.
 - Renderers that do not declare a control kind keep working and expose `null`
   rather than an incorrect native family guessed from the PHP field class.
 - `RequiredMarkerProvider` is opt-in. The default profile output is unchanged
@@ -125,7 +131,7 @@ The release is pre-1.0, but the changes are intended to be additive:
 
 ## Validation performed
 
-- `composer test` passes in `kaly-forms`: 126 PHPUnit tests / 426 assertions,
+- `composer test` passes in `kaly-forms`: 127 PHPUnit tests / 445 assertions,
   PHPStan, Mago lint and format checks.
 - The showcase was inspected in a real browser at desktop and mobile widths, in
   light and dark color schemes, with initial and invalid states and no

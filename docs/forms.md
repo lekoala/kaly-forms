@@ -199,6 +199,13 @@ they remain compatible and expose `null` instead of letting the library guess a
 wrong native category from the PHP class. Composite renderers may pass a
 different kind for each control they emit.
 
+Custom radio-like single-choice renderers can also reuse
+`radioRequiredAttributes($field, $index)`: it accepts any `Field`, projects
+native `required` only on the first control of the group, and preserves the
+conditional `data-kf-required`/`aria-required` contract. The Actual CSS
+choice-cards example uses this for a custom semantic field rendered either as
+plain radios or as card markup.
+
 ### Required markers
 
 Requiredness remains semantic rule metadata. There is deliberately no
