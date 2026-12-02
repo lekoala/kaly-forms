@@ -8,7 +8,6 @@ use Kaly\Forms\Field\CheckboxGroupField;
 use Kaly\Forms\Field\RadioGroupField;
 use Kaly\Forms\Html;
 use Kaly\Forms\Node\FormNode;
-use Kaly\Forms\Render\ControlKind;
 use Kaly\Forms\Render\NodeRendererRegistry;
 use Kaly\Forms\Render\RenderContext;
 use Kaly\Forms\Render\RenderProfile;
@@ -24,57 +23,45 @@ final class ActualProfile
         $renderers = NodeRendererRegistry::defaults();
         $renderers->register(RadioGroupField::class, static function (FormNode $node, RenderContext $context): Html {
             /** @var RadioGroupField $field */ $field = $node;
-            return self::renderRadioGroup($field, $context);
+            return self::renderChoiceGroup($field, $context, radio: true);
         });
         $renderers->register(CheckboxGroupField::class, static function (FormNode $node, RenderContext $context): Html {
             /** @var CheckboxGroupField $field */ $field = $node;
-            return self::renderCheckboxGroup($field, $context);
+            return self::renderChoiceGroup($field, $context, radio: false);
         });
 
         return new RenderProfile(new ActualTheme(), $renderers);
     }
 
-    private static function renderRadioGroup(RadioGroupField $field, RenderContext $context): Html
+    /**
+     * Actual CSS styles the input itself through .radio/.check, but it lays
+     * out the wrapping label through .choice. That label is structure, not a
+     * field label attribute, so this profile keeps a narrow renderer override.
+     */
+    private static function renderChoiceGroup(RadioGroupField|CheckboxGroupField $field, RenderContext $context, bool $radio): Html
     {
-        $value = $context->textValue($context->value($field));
+        $selected = $radio ? [$context->textValue($context->value($field))] : $context->listValues($field);
         $out = '';
         $index = 0;
         foreach ($field->choices as $optionValue => $label) {
-            $out .=
-                '<label class="choice"><input'
-                . $context->attrs([
-                    'type' => 'radio',
-                    'name' => $field->name,
-                    'value' => $optionValue,
-                    'checked' => (string) $optionValue === $value,
-                    ...$context->radioRequiredAttributes($field, $index),
-                    'data-kf-field' => $field->name,
-                    ...self::groupItemAttributes($context->controlAttributes($field, ControlKind::Radio), $index),
-                ])
-                . '> <span>'
-                . $context->e($label)
-                . '</span></label>';
-            $index++;
-        }
-        return $context->fieldGroup($field, $out);
-    }
+            $controlAttributes = self::groupItemAttributes(
+                $context->controlAttributes($field, $context->inputControlKind($field, $radio ? 'radio' : 'checkbox')),
+                $index,
+            );
+            if ($radio && $field instanceof RadioGroupField) {
+                $controlAttributes = [...$context->radioRequiredAttributes($field, $index), ...$controlAttributes];
+            }
 
-    private static function renderCheckboxGroup(CheckboxGroupField $field, RenderContext $context): Html
-    {
-        $selected = $context->listValues($field);
-        $out = '';
-        $index = 0;
-        foreach ($field->choices as $optionValue => $label) {
             $out .=
                 '<label class="choice"><input'
                 . $context->attrs([
-                    'type' => 'checkbox',
-                    'name' => $context->htmlName($field),
+                    'type' => $radio ? 'radio' : 'checkbox',
+                    'name' => $radio ? $field->name : $context->htmlName($field),
                     'value' => $optionValue,
                     'checked' => in_array((string) $optionValue, $selected, true),
                     'data-kf-field' => $field->name,
-                    'data-kf-value-kind' => 'list',
-                    ...self::groupItemAttributes($context->controlAttributes($field, ControlKind::Checkbox), $index),
+                    'data-kf-value-kind' => $radio ? null : 'list',
+                    ...$controlAttributes,
                 ])
                 . '> <span>'
                 . $context->e($label)
