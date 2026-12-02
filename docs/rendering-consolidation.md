@@ -132,7 +132,14 @@ The release is pre-1.0, but the changes are intended to be additive:
   JavaScript. Both profiles rendered the same field pack; Actual CSS styling,
   required markers, invalid states, errors, disabled controls and conditional
   visibility metadata were visible as expected, without duplicate ids or mobile
-  overflow.
+  overflow. The final shared choice-group implementation was re-inspected for
+  regressions, and the conditional Company control exposed
+  `aria-required="true"`.
+- A browser A/B comparison confirmed that unclassed
+  `<label><input …> text</label>` markup does not receive Actual CSS inline
+  choice layout merely by styling the inputs: wrapping text loses alignment and
+  hanging indentation. Keeping the narrow `.choice` structural override is
+  therefore justified; no additional render part or helper was added.
 - The branch was copied into the local `vendor/lekoala/kaly-forms` installation
   of `lekoala/kaly-demo-app` at commit `ae1b16f`. The unmodified demo theme and
   contact flow passed the complete demo suite: 38 tests / 203 assertions.
