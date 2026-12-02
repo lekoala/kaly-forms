@@ -120,6 +120,61 @@ final class RenderingContractTest extends TestCase
         $this->assertSame(2, substr_count($html, 'type="file"'));
     }
 
+    public function testInputControlKindReflectsTypeOverridesAcrossInputRenderers(): void
+    {
+        $fields = new Fields();
+        $theme = new ControlKindProbeTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'type-overrides',
+            action: '/type-overrides',
+            children: [
+                $fields->email('emailFile', attributes: ['type' => 'file']),
+                $fields->date('dateHidden', attributes: ['type' => 'hidden']),
+                $fields->file('fileText', attributes: ['type' => 'text']),
+                $fields->hidden('hiddenText', attributes: ['type' => 'text']),
+                $fields->checkbox('checkboxText', attributes: ['type' => 'text']),
+                $fields->radio('radioText', choices: ['a' => 'A'], attributes: ['type' => 'text']),
+                $fields->checkboxGroup('checkboxesText', choices: ['a' => 'A'], attributes: ['type' => 'text']),
+            ],
+        );
+
+        $form->toHtml();
+
+        $this->assertSame([ControlKind::File], $theme->kindsByName['emailFile'] ?? []);
+        $this->assertSame([ControlKind::Hidden], $theme->kindsByName['dateHidden'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['fileText'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['hiddenText'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['checkboxText'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['radioText'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['checkboxesText'] ?? []);
+    }
+
+    public function testPasswordInputsNeverRestituteValuesThroughTypeOverridesOrCase(): void
+    {
+        $fields = new Fields();
+        $form = (new FormFactory())->create(name: 'passwords', action: '/passwords', children: [
+            $fields->text('uppercase', inputType: 'PASSWORD'),
+            $fields->text('effective', inputType: 'text', attributes: ['type' => 'password']),
+            $fields->text('semantic', inputType: 'password', attributes: ['type' => 'text']),
+            $fields->password('native', attributes: ['type' => 'text']),
+            $fields->email('maskedEmail', attributes: ['type' => 'password']),
+        ]);
+
+        $html = (string) $form->withState(FormState::from(values: [
+            'uppercase' => 'value-one',
+            'effective' => 'value-two',
+            'semantic' => 'value-three',
+            'native' => 'value-four',
+            'maskedEmail' => 'value-five',
+        ]));
+
+        foreach (['value-one', 'value-two', 'value-three', 'value-four', 'value-five'] as $value) {
+            $this->assertStringNotContainsString($value, $html);
+        }
+        $this->assertStringContainsString('type="PASSWORD"', $html);
+        $this->assertSame(4, substr_count($html, 'type="password"') + substr_count($html, 'type="text"'));
+    }
+
     public function testCustomRendererCanDeclareItsActualControlKind(): void
     {
         $renderers = NodeRendererRegistry::defaults();
@@ -197,6 +252,34 @@ final class RenderingContractTest extends TestCase
         $this->assertMatchesRegularExpression('/<input[^>]+type="radio"[^>]+required/', $html);
         $this->assertStringContainsString('data-kf-required', $html);
         $this->assertStringNotContainsString('aria-label="required"', $html);
+    }
+
+    public function testConditionallyRequiredControlsKeepAccessibleRequiredMetadata(): void
+    {
+        $fields = new Fields();
+        $form = (new FormFactory())->create(name: 'conditional-required', action: '/conditional-required', children: [
+            $fields->text('company', label: 'Company', required: true, visibleWhen: Condition::equals('kind', 'pro')),
+            $fields->radio('level', label: 'Level', choices: ['a' => 'A'], required: true, visibleWhen: Condition::equals('kind', 'pro')),
+            $fields->checkboxGroup(
+                'channels',
+                label: 'Channels',
+                choices: ['email' => 'Email'],
+                required: true,
+                visibleWhen: Condition::equals('kind', 'pro'),
+            ),
+        ]);
+
+        $html = (string) $form;
+
+        $this->assertMatchesRegularExpression(
+            '/<input(?=[^>]*name="company")(?=[^>]*data-kf-required)(?=[^>]*aria-required="true")[^>]*>/',
+            $html,
+        );
+        $this->assertMatchesRegularExpression(
+            '/<input(?=[^>]*name="level")(?=[^>]*data-kf-required)(?=[^>]*aria-required="true")[^>]*>/',
+            $html,
+        );
+        $this->assertDoesNotMatchRegularExpression('/<input(?=[^>]*name="channels\[\]")(?=[^>]*aria-required)[^>]*>/', $html);
     }
 
     public function testHiddenSubmissionMirrorsAreNotDecoratedAsVisibleControls(): void

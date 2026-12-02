@@ -126,6 +126,39 @@ final class RenderContext
         return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field, $controlKind), $field->attributes)];
     }
 
+    /**
+     * Control kind for an input renderer after applying a generic type
+     * override. HTML input type values are ASCII case-insensitive.
+     */
+    public function inputControlKind(Field $field, string $defaultType): ControlKind
+    {
+        return match ($this->effectiveInputType($field, $defaultType)) {
+            'file' => ControlKind::File,
+            'hidden' => ControlKind::Hidden,
+            'checkbox' => ControlKind::Checkbox,
+            'radio' => ControlKind::Radio,
+            default => ControlKind::Input,
+        };
+    }
+
+    /**
+     * Submitted state value safe to restitute in an input. Password semantics
+     * win over type overrides in both directions and case.
+     */
+    public function inputStateValue(Field $field, string $defaultType): ?string
+    {
+        $semanticType = strtolower(trim($defaultType));
+        if ($semanticType === 'password' || $this->effectiveInputType($field, $defaultType) === 'password') {
+            return null;
+        }
+        return $this->textValue($this->value($field));
+    }
+
+    private function effectiveInputType(Field $field, string $defaultType): string
+    {
+        return strtolower(trim((string) ($field->attributes['type'] ?? $defaultType)));
+    }
+
     /** @return array<string,string|int|float|bool|null> */
     public function layoutAttributes(Layout $layout): array
     {
@@ -234,10 +267,15 @@ final class RenderContext
         foreach (array_keys($errors) as $index) {
             $describedBy[] = $this->errorId($field, $index);
         }
-        return [
+        $attrs = [
             'aria-invalid' => $errors !== [] ? 'true' : null,
             'aria-describedby' => $describedBy !== [] ? implode(' ', $describedBy) : null,
         ];
+        $grouped = $field instanceof CheckboxGroupField || $field instanceof RadioGroupField;
+        if (!$grouped && $this->isConditional($field) && $this->hasRequiredRule($field)) {
+            $attrs['aria-required'] = 'true';
+        }
+        return $attrs;
     }
 
     public function helpId(Field $field): string
@@ -270,7 +308,7 @@ final class RenderContext
         if ($index !== 0 || !$this->hasRequiredRule($field)) {
             return [];
         }
-        return $this->isConditional($field) ? ['data-kf-required' => true] : ['required' => true];
+        return $this->isConditional($field) ? ['data-kf-required' => true, 'aria-required' => 'true'] : ['required' => true];
     }
 
     private function hasRequiredRule(Field $field): bool
