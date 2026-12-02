@@ -160,6 +160,11 @@ The release is pre-1.0, but the changes are intended to be additive:
   control `required` projection and help associations as the plain profile, and
   a real mouse click on a card body selected its radio without a visual
   regression to the existing `.choice` controls.
+- A final headless-Chrome measured pass covered desktop/mobile widths in light
+  and dark schemes. Radio/checkbox items had 8px separation inside their
+  groups, chips computed as pill-shaped flex items with distinct checked
+  backgrounds, the single select kept its chevron and the multiple select kept
+  `background-image: none` at its six-row listbox height.
 - The branch was copied into the local `vendor/lekoala/kaly-forms` installation
   of `lekoala/kaly-demo-app` at commit `ae1b16f`. The unmodified demo theme and
   contact flow passed the complete demo suite: 38 tests / 203 assertions.
