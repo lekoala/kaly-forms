@@ -4,6 +4,56 @@ All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and is currently pre-1.0: the public
 API may change between minor releases until 1.0.
 
+## Unreleased
+
+### Added
+
+- `ControlKind` and `ThemeContext::controlKind()`: renderers can expose the
+  family of the control they actually emit (`Input`, `Textarea`, `Select`,
+  `Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). Default
+  renderers pass explicit kinds; custom renderers may pass one to
+  `RenderContext::controlAttributes()`. Existing renderers remain compatible and
+  expose `null` when they do not declare their output. Input control kinds
+  follow the effective input type, including a field-level `type` attribute
+  override; password state values are never re-emitted when the semantic or
+  effective input type is `password` (case-insensitive).
+- Optional `RequiredMarkerProvider` for themes/profiles that need real
+  required-marker markup inside labels or legends (for example Actual CSS
+  `.required-mark`). Label text remains escaped and the semantic required
+  constraint remains the accessible indication.
+- `RenderContext::inputControlKind()` and `RenderContext::inputStateValue()`
+  helpers for custom input renderers. `RenderContext::radioRequired()` and
+  `radioRequiredAttributes()` now accept any `Field`, so custom single-choice
+  renderers (for example card-style radios) can reuse the same required
+  projection without extending the final `RadioGroupField` class.
+- Conditionally required singular controls and radio groups expose
+  `aria-required="true"` when native `required` is deferred as
+  `data-kf-required`.
+- Comprehensive plain-PHP rendering showcase under `examples/actual-css/`,
+  using the published Actual CSS 0.22.0 stylesheet as a vendored versioned
+  asset. The same definition and state render through the default and Actual
+  CSS profiles; the example also covers renderer replacement, `FieldTypes`
+  substitution and custom semantic fields rendered as plain radios/checkboxes
+  or as Actual CSS choice cards and chips. Actual radio and checkbox groups use
+  the documented `.choice` plus `.stack.tight` composition so consecutive
+  options do not touch.
+- `docs/rendering-consolidation.md`, recording confirmed friction, implemented
+  improvements, solutions that required no API change and deferred proposals.
+
+### Compatibility notes
+
+- `FormTheme` is unchanged; `RequiredMarkerProvider` is opt-in.
+- `ThemeContext`, `RenderContext::attributes()` and
+  `RenderContext::controlAttributes()` only gain optional trailing parameters.
+  Widening `radioRequired()` and `radioRequiredAttributes()` from
+  `RadioGroupField` to `Field` is source-compatible for existing callers.
+- Hidden fields still receive `RenderPart::Control`; themes can now distinguish
+  them with `ControlKind::Hidden`. Hidden mirrors inside readonly and custom
+  element controls remain undecorated submission plumbing.
+- The default profile output is unchanged unless a profile opts into the new
+  metadata or marker provider, except that conditionally required controls now
+  carry additive `aria-required` accessibility metadata.
+
 ## 0.2.0
 
 ### Added

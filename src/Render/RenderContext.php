@@ -79,13 +79,18 @@ final class RenderContext
     }
 
     /** @return array<string,string|int|float|bool|null> */
-    public function attributes(RenderPart $part, ?FormNode $node): array
+    public function attributes(RenderPart $part, ?FormNode $node, ?ControlKind $controlKind = null): array
+    {
+        return $this->theme->attributes($part, $node, $this->themeContext($node, $controlKind));
+    }
+
+    private function themeContext(?FormNode $node, ?ControlKind $controlKind = null): ThemeContext
     {
         $invalid = $node instanceof Field && $this->errors($node) !== [];
         $required = $node instanceof Field && $this->hasRequiredRule($node);
         $disabled = $node instanceof Field && (bool) ($node->attributes['disabled'] ?? false);
         $layout = $node instanceof Group ? $node->layout : null;
-        return $this->theme->attributes($part, $node, new ThemeContext($invalid, $disabled, $required, $layout));
+        return new ThemeContext($invalid, $disabled, $required, $layout, $controlKind);
     }
 
     /**
@@ -112,13 +117,46 @@ final class RenderContext
      *
      * @return array<string,string|int|float|bool|null>
      */
-    public function controlAttributes(Field $field): array
+    public function controlAttributes(Field $field, ?ControlKind $controlKind = null): array
     {
         $aria = $this->ariaAttributes($field);
         if ($field instanceof RadioGroupField || $field instanceof CheckboxGroupField) {
             unset($aria['aria-describedby']);
         }
-        return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field), $field->attributes)];
+        return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field, $controlKind), $field->attributes)];
+    }
+
+    /**
+     * Control kind for an input renderer after applying a generic type
+     * override. HTML input type values are ASCII case-insensitive.
+     */
+    public function inputControlKind(Field $field, string $defaultType): ControlKind
+    {
+        return match ($this->effectiveInputType($field, $defaultType)) {
+            'file' => ControlKind::File,
+            'hidden' => ControlKind::Hidden,
+            'checkbox' => ControlKind::Checkbox,
+            'radio' => ControlKind::Radio,
+            default => ControlKind::Input,
+        };
+    }
+
+    /**
+     * Submitted state value safe to restitute in an input. Password semantics
+     * win over type overrides in both directions and case.
+     */
+    public function inputStateValue(Field $field, string $defaultType): ?string
+    {
+        $semanticType = strtolower(trim($defaultType));
+        if ($semanticType === 'password' || $this->effectiveInputType($field, $defaultType) === 'password') {
+            return null;
+        }
+        return $this->textValue($this->value($field));
+    }
+
+    private function effectiveInputType(Field $field, string $defaultType): string
+    {
+        return strtolower(trim((string) ($field->attributes['type'] ?? $defaultType)));
     }
 
     /** @return array<string,string|int|float|bool|null> */
@@ -229,10 +267,15 @@ final class RenderContext
         foreach (array_keys($errors) as $index) {
             $describedBy[] = $this->errorId($field, $index);
         }
-        return [
+        $attrs = [
             'aria-invalid' => $errors !== [] ? 'true' : null,
             'aria-describedby' => $describedBy !== [] ? implode(' ', $describedBy) : null,
         ];
+        $grouped = $field instanceof CheckboxGroupField || $field instanceof RadioGroupField;
+        if (!$grouped && $this->isConditional($field) && $this->hasRequiredRule($field)) {
+            $attrs['aria-required'] = 'true';
+        }
+        return $attrs;
     }
 
     public function helpId(Field $field): string
@@ -246,26 +289,28 @@ final class RenderContext
     }
 
     /**
-     * Whether this radio in a required group carries native `required`.
-     * HTML treats one required radio per name as "one of the group".
+     * Whether this radio-like control in a required group carries native
+     * `required`. HTML treats one required radio per name as "one of the group".
      */
-    public function radioRequired(RadioGroupField $field, int $index): bool
+    public function radioRequired(Field $field, int $index): bool
     {
         return !$this->isConditional($field) && $index === 0 && $this->hasRequiredRule($field);
     }
 
     /**
-     * Required projection for one radio: native `required` on the first radio,
-     * or `data-kf-required` (restored by the optional JS) inside a conditional branch.
+     * Required projection for one radio-like control: native `required` on the
+     * first control, or `data-kf-required` (restored by the optional JS) inside
+     * a conditional branch. Custom single-choice renderers can reuse this
+     * projection without extending RadioGroupField.
      *
      * @return array<string,string|int|float|bool|null>
      */
-    public function radioRequiredAttributes(RadioGroupField $field, int $index): array
+    public function radioRequiredAttributes(Field $field, int $index): array
     {
         if ($index !== 0 || !$this->hasRequiredRule($field)) {
             return [];
         }
-        return $this->isConditional($field) ? ['data-kf-required' => true] : ['required' => true];
+        return $this->isConditional($field) ? ['data-kf-required' => true, 'aria-required' => 'true'] : ['required' => true];
     }
 
     private function hasRequiredRule(Field $field): bool
@@ -323,6 +368,7 @@ final class RenderContext
                 . $this->attrs([...$this->attributes(RenderPart::Label, $field), ...$association])
                 . '>'
                 . $this->e($field->label)
+                . $this->requiredMarker($field)
                 . '</label>';
         }
         $out .= $control . $this->fieldMessages($field);
@@ -352,11 +398,29 @@ final class RenderContext
             ])
             . '>';
         if ($field->label !== null) {
-            $out .= '<legend' . $this->attrs($this->attributes(RenderPart::Legend, $field)) . '>' . $this->e($field->label) . '</legend>';
+            $out .=
+                '<legend'
+                . $this->attrs($this->attributes(RenderPart::Legend, $field))
+                . '>'
+                . $this->e($field->label)
+                . $this->requiredMarker($field)
+                . '</legend>';
         }
         $out .= $control . $this->fieldMessages($field);
 
         return new Html($out . '</fieldset>');
+    }
+
+    private function requiredMarker(Field $field): string
+    {
+        if (!$this->theme instanceof RequiredMarkerProvider) {
+            return '';
+        }
+        $context = $this->themeContext($field);
+        if (!$context->required()) {
+            return '';
+        }
+        return $this->theme->requiredMarker($field, $context)?->value() ?? '';
     }
 
     /**

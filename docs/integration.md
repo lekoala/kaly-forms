@@ -24,6 +24,32 @@ $form = $registrationForm->create(/* presentation definition */)
 return new View('registration/edit', ['form' => $form]);
 ```
 
+The important pieces stay explicit:
+
+- use `InputMapper::mapResult()` when the action needs values and violations to
+  re-render; automatic input injection is enough only when the action never
+  presents the invalid form;
+- rebuild `FormState` from the mapped values and from application validation
+  errors, never by mutating the form definition;
+- resolve validation messages through the application/framework translator
+  before creating display-ready `FormError` objects;
+- answer mapping failures and validation failures with their appropriate
+  400/422 response and the re-rendered form; after a successful mutation use a
+  303 redirect so the browser follows with GET;
+- write the current CSRF token into the re-rendered state instead of trusting
+  the submitted hidden value;
+- keep Kaly validation authoritative — do not run `StructuralValidator` a second
+  time unless duplication is deliberate;
+- render directly with `<?= $form ?>` in kaly-tpl or plain PHP: those engines do
+  not auto-escape and the form renderer already escapes its components.
+
+A tiny application-owned adapter from Kaly `Violation` to `FormError` is normal.
+It chooses the locale, resolver and display policy for that application. This
+iteration intentionally does not add a mandatory Kaly dependency or a bridge
+package for one adapter. If the same helper proves useful across several Kaly
+applications, it belongs in a separate optional Kaly-side proposal, not in this
+core package.
+
 Kaly integration may additionally provide:
 
 - conversion from Kaly `ValidationResult`/`Violation` into `FormError` (already resolved text), owned by the application adapter, not by the core;
@@ -171,6 +197,8 @@ A typical profile is mostly shared defaults:
 ```
 
 For example, an Actual CSS theme can decide label/help/error/control classes and invalid-state attributes, while a Bootstrap integration additionally overrides the checkbox and group renderers for their specific structures. Both ship as `RenderProfile` values; the core never knows these frameworks.
+
+[`../examples/actual-css/index.php`](../examples/actual-css/index.php) is a standalone plain-PHP rendering testbed. It vendors the published Actual CSS 0.22.0 stylesheet, renders the same definition and state through the default and Actual profiles, demonstrates `ControlKind`-based decoration, uses `RequiredMarkerProvider`, substitutes the date implementation through `FieldTypes`, and overrides only the radio/checkbox-group renderers where Actual CSS needs a different item structure. It is a copyable example, not a mandatory Actual CSS integration.
 
 Semantic application widgets can still use custom `Field` types where the control itself is meaningfully different.
 

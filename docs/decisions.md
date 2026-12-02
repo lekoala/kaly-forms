@@ -74,6 +74,52 @@ A feature should normally satisfy all of these:
 3. it belongs to presentation/interaction rather than HTTP/domain/workflow;
 4. its lifecycle can remain explicit and framework-independent.
 
+## Why control kinds instead of more render parts?
+
+The first Actual CSS integration had to use `instanceof` in its theme because
+one `RenderPart::Control` decorates inputs, textareas, selects, checkboxes,
+radios, files, hidden controls, readonly displays and custom elements. That was
+real friction, but adding one render part per family would have made composite
+and custom markup harder, not simpler: a field can emit zero, one or several
+controls, and hidden mirrors are not visible controls at all.
+
+`ControlKind` is therefore renderer-supplied metadata on `ThemeContext`, not a
+field-classification API. The renderer that emits a control says what it emitted;
+a custom renderer can pass the kind to `controlAttributes()`, and unknown custom
+renderers can honestly expose `null`. Themes stay declarative without turning
+`RenderPart` into a markup matrix.
+
+Radio/checkbox item labels were re-examined separately. Actual CSS does not
+fully implement its documented choice layout with the standard unclassed
+`<label><input …> text</label>` markup: `.check`/`.radio` style the input,
+`.choice` owns the label layout, and `.stack.tight`/`.cluster` compose spacing
+between consecutive options. A new item-label or option-list render part could
+avoid the renderer override, but it would either change output for existing
+label themes or require a parallel opt-in decoration API. With only one
+demonstrated design system needing it, the narrow structural renderer override
+remains the smaller and more compatible extension point.
+
+The reusable helpers added to `RenderContext` are different in kind: they do
+not create a rendering role or policy. They centralize effective input-type
+classification and password-value omission so custom input renderers do not
+have to duplicate security-sensitive logic.
+
+## Why a required-marker provider instead of field metadata?
+
+Asterisks and other markers are presentation policy, so `requiredMark` does not
+belong on every semantic field. Decorating the existing label/legend with a
+class is sufficient for a CSS pseudo-element and remains the smallest solution.
+The observed Actual CSS contract, however, requires real child markup
+(`<span class="required-mark" aria-hidden="true">`) inside labels. Attributes
+cannot express that, while letting `FormTheme` return arbitrary label HTML would
+make it a second renderer.
+
+The optional `RequiredMarkerProvider` interface is the narrow compromise: the
+theme/profile decides whether a marker exists and what trusted renderer-generated
+markup it uses; default row/group renderers still own insertion, escaping of the
+label text, labels/legends and associations. The semantic required rule remains
+the accessible indication, so the visual marker can be `aria-hidden`.
+
 ## Why FieldTypes instead of a container in Form?
 
 An application should be able to decide late which concrete implementation represents a standard UI concept (a date is a native input here, a calendar picker there) without the form knowing that decision. A container inside `Form` would make the form a service locator and tie the library to a container API.

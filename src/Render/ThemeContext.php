@@ -17,6 +17,7 @@ final class ThemeContext
         private readonly bool $disabled = false,
         private readonly bool $required = false,
         private readonly ?Layout $layout = null,
+        private readonly ?ControlKind $controlKind = null,
     ) {}
 
     public function invalid(): bool
@@ -37,5 +38,14 @@ final class ThemeContext
     public function layout(): ?Layout
     {
         return $this->layout;
+    }
+
+    /**
+     * Actual control family for RenderPart::Control when the renderer knows one.
+     * Null outside control decoration or for a renderer with no single native control family.
+     */
+    public function controlKind(): ?ControlKind
+    {
+        return $this->controlKind;
     }
 }
