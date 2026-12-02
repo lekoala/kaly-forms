@@ -34,6 +34,52 @@ function showcaseFields(): Fields
 }
 
 /** @return list<FormNode> */
+function showcaseChoiceChildren(Fields $fields): array
+{
+    return [
+        new Fieldset(legend: 'Choice controls', children: [
+            $fields->choice(
+                'country',
+                label: 'Single select with optgroups',
+                choices: [
+                    'Europe' => ['BE' => 'Belgium', 'FR' => 'France', 'NL' => 'Netherlands'],
+                    'North America' => ['CA' => 'Canada', 'US' => 'United States'],
+                ],
+                help: 'A required native select',
+                required: true,
+                emptyLabel: 'Choose a country',
+                strictChoices: true,
+            ),
+            $fields->multipleSelect(
+                'interests',
+                label: 'Multiple select with optgroups',
+                choices: [
+                    'Technical' => ['php' => 'PHP', 'css' => 'CSS'],
+                    'Creative' => ['design' => 'Design', 'writing' => 'Writing'],
+                ],
+                help: 'Use the platform modifier key to select several values',
+                size: 5,
+            ),
+            $fields->radio(
+                'contactPreference',
+                label: 'Radio group',
+                choices: ['email' => 'Email', 'phone' => 'Phone', 'none' => 'No preference'],
+                help: 'The Actual profile replaces only this structural renderer',
+                required: true,
+            ),
+            $fields->checkboxGroup(
+                'channels',
+                label: 'Checkbox group',
+                choices: ['email' => 'Email', 'sms' => 'SMS', 'post' => 'Post'],
+                help: 'Multiple values are submitted as a list',
+                required: true,
+            ),
+            $fields->checkbox('terms', label: 'Required checkbox: I accept the terms', required: true),
+        ]),
+    ];
+}
+
+/** @return list<FormNode> */
 function showcaseChildren(Fields $fields): array
 {
     return [
@@ -79,45 +125,7 @@ function showcaseChildren(Fields $fields): array
             $fields->dateTime('publishAt', label: 'Datetime input', help: 'Native datetime-local control'),
         ]),
 
-        new Fieldset(legend: 'Choice controls', children: [
-            $fields->choice(
-                'country',
-                label: 'Single select with optgroups',
-                choices: [
-                    'Europe' => ['BE' => 'Belgium', 'FR' => 'France', 'NL' => 'Netherlands'],
-                    'North America' => ['CA' => 'Canada', 'US' => 'United States'],
-                ],
-                help: 'A required native select',
-                required: true,
-                emptyLabel: 'Choose a country',
-                strictChoices: true,
-            ),
-            $fields->multipleSelect(
-                'interests',
-                label: 'Multiple select with optgroups',
-                choices: [
-                    'Technical' => ['php' => 'PHP', 'css' => 'CSS'],
-                    'Creative' => ['design' => 'Design', 'writing' => 'Writing'],
-                ],
-                help: 'Use the platform modifier key to select several values',
-                size: 5,
-            ),
-            $fields->radio(
-                'contactPreference',
-                label: 'Radio group',
-                choices: ['email' => 'Email', 'phone' => 'Phone', 'none' => 'No preference'],
-                help: 'The Actual profile replaces only this structural renderer',
-                required: true,
-            ),
-            $fields->checkboxGroup(
-                'channels',
-                label: 'Checkbox group',
-                choices: ['email' => 'Email', 'sms' => 'SMS', 'post' => 'Post'],
-                help: 'Multiple values are submitted as a list',
-                required: true,
-            ),
-            $fields->checkbox('terms', label: 'Required checkbox: I accept the terms', required: true),
-        ]),
+        ...showcaseChoiceChildren($fields),
 
         new Fieldset(legend: 'States and custom controls', children: [
             $fields->readonly('reference', label: 'Readonly value', help: 'Visible display plus a hidden submission mirror'),
