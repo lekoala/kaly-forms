@@ -96,6 +96,30 @@ final class RenderingContractTest extends TestCase
         }
     }
 
+    public function testTextControlKindReflectsTheEffectiveInputType(): void
+    {
+        $fields = new Fields();
+        $theme = new ControlKindProbeTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'input-kinds',
+            action: '/input-kinds',
+            children: [
+                $fields->text('attachment', inputType: 'file'),
+                $fields->text('mirror', inputType: 'hidden'),
+                $fields->text('override', attributes: ['type' => 'file']),
+                $fields->text('search', inputType: 'search'),
+            ],
+        );
+
+        $html = (string) $form;
+
+        $this->assertSame([ControlKind::File], $theme->kindsByName['attachment'] ?? []);
+        $this->assertSame([ControlKind::Hidden], $theme->kindsByName['mirror'] ?? []);
+        $this->assertSame([ControlKind::File], $theme->kindsByName['override'] ?? []);
+        $this->assertSame([ControlKind::Input], $theme->kindsByName['search'] ?? []);
+        $this->assertSame(2, substr_count($html, 'type="file"'));
+    }
+
     public function testCustomRendererCanDeclareItsActualControlKind(): void
     {
         $renderers = NodeRendererRegistry::defaults();
@@ -256,10 +280,16 @@ final class ControlKindProbeTheme implements FormTheme
     /** @var array<class-string<FormNode>, list<ControlKind|null>> */
     public array $kinds = [];
 
+    /** @var array<string, list<ControlKind|null>> */
+    public array $kindsByName = [];
+
     public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
     {
         if ($part === RenderPart::Control && $node !== null) {
             $this->kinds[$node::class][] = $context->controlKind();
+            if ($node instanceof Field) {
+                $this->kindsByName[$node->name][] = $context->controlKind();
+            }
         }
         return [];
     }

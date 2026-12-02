@@ -13,7 +13,8 @@ API may change between minor releases until 1.0.
   `Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). Default
   renderers pass explicit kinds; custom renderers may pass one to
   `RenderContext::controlAttributes()`. Existing renderers remain compatible and
-  expose `null` when they do not declare their output.
+  expose `null` when they do not declare their output. Text-input kinds follow
+  the effective input type, including a field-level `type` attribute override.
 - Optional `RequiredMarkerProvider` for themes/profiles that need real
   required-marker markup inside labels or legends (for example Actual CSS
   `.required-mark`). Label text remains escaped and the semantic required

@@ -356,10 +356,22 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $field->inputType === 'password' ? null : $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field, ControlKind::Input),
+                ...$context->controlAttributes($field, self::textControlKind($field)),
             ])
             . '>';
         return $context->fieldRow($field, $control);
+    }
+
+    private static function textControlKind(TextField $field): ControlKind
+    {
+        $type = strtolower((string) ($field->attributes['type'] ?? $field->inputType));
+        return match ($type) {
+            'file' => ControlKind::File,
+            'hidden' => ControlKind::Hidden,
+            'checkbox' => ControlKind::Checkbox,
+            'radio' => ControlKind::Radio,
+            default => ControlKind::Input,
+        };
     }
 
     private static function renderEmailControl(EmailField $field, RenderContext $context): Html

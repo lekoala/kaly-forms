@@ -111,7 +111,7 @@ The release is pre-1.0, but the changes are intended to be additive:
 
 ## Validation performed
 
-- `composer test` passes in `kaly-forms`: 122 PHPUnit tests / 404 assertions,
+- `composer test` passes in `kaly-forms`: 123 PHPUnit tests / 409 assertions,
   PHPStan, Mago lint and format checks.
 - The showcase was inspected in a real browser at desktop and mobile widths, in
   light and dark color schemes, with initial and invalid states and no

@@ -71,7 +71,7 @@ function showcaseChoiceChildren(Fields $fields): array
                 'channels',
                 label: 'Checkbox group',
                 choices: ['email' => 'Email', 'sms' => 'SMS', 'post' => 'Post'],
-                help: 'Multiple values are submitted as a list',
+                help: 'Select at least one channel; multiple values are submitted as a list',
                 required: true,
             ),
             $fields->checkbox('terms', label: 'Required checkbox: I accept the terms', required: true),

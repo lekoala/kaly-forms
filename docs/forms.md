@@ -173,8 +173,10 @@ A theme never receives the renderer and never returns HTML for ordinary
 
 `ControlKind` is renderer metadata, not a field-class alias. The default
 renderers pass the kind of the markup they emit (`Input`, `Textarea`, `Select`,
-`Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). A custom renderer
-should pass the same information when it calls `controlAttributes()`:
+`Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). For `TextField`,
+the kind follows the effective input type, including a field-level `type`
+attribute override. A custom renderer should pass the same information when it
+calls `controlAttributes()`:
 
 ```php
 $attrs = $context->controlAttributes($field, ControlKind::Input);
