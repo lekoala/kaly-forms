@@ -173,13 +173,25 @@ A theme never receives the renderer and never returns HTML for ordinary
 
 `ControlKind` is renderer metadata, not a field-class alias. The default
 renderers pass the kind of the markup they emit (`Input`, `Textarea`, `Select`,
-`Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). For `TextField`,
-the kind follows the effective input type, including a field-level `type`
-attribute override. A custom renderer should pass the same information when it
+`Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). Input renderers
+use the effective lowercase input type, so a generic `attributes['type']`
+override is reflected in `ControlKind` for single inputs and radio/checkbox
+group items. This is an escape hatch, not a semantic conversion API: prefer
+the field class matching the control. Password state values are never
+re-emitted when either the semantic or effective input type is `password`
+(case-insensitive). A custom renderer should pass the same information when it
 calls `controlAttributes()`:
 
 ```php
 $attrs = $context->controlAttributes($field, ControlKind::Input);
+```
+
+Input renderers can reuse the same effective-type and password-safety helpers
+as the default renderers:
+
+```php
+$kind = $context->inputControlKind($field, 'text');
+$value = $context->inputStateValue($field, 'text');
 ```
 
 Renderers written before this hook can keep calling `controlAttributes($field)`:
@@ -196,8 +208,10 @@ asterisk, text, or nothing is presentation policy.
 For many design systems, decorating the existing label or legend is enough:
 `RenderPart::Label` and `RenderPart::Legend` already receive
 `ThemeContext::required()`, so a theme can add a class and CSS can paint a
-marker. Native `required` (or deferred `data-kf-required` in an inactive
-conditional branch) remains the accessible semantic indication.
+marker. Native `required` remains the primary semantic indication when it can
+be projected. In a conditional branch, `data-kf-required` is only enhancement
+metadata; the renderer also exposes `aria-required="true"` so assistive
+technology does not depend on the visual marker.
 
 When the design system requires real marker markup — Actual CSS documents a
 `<span class="required-mark" aria-hidden="true">` inside the label — implement
@@ -220,6 +234,24 @@ escaped label text. It covers labels and legends of grouped controls, preserves
 `for`/`id` and `aria` associations, and does not duplicate an accessible
 announcement when the marker uses `aria-hidden="true"`. Do not use a visual
 marker as the only indication: keep the structural rule on the field.
+
+Requiredness has three edge cases:
+
+- **Checkbox groups:** HTML `required` on every checkbox would mean “every box
+  must be checked”, not “at least one”. The library therefore does not project
+  it. State the group requirement in the legend or help text; `fieldGroup()`
+  links that help through `aria-describedby`, and server validation remains
+  authoritative.
+- **Conditional fields:** browser-blocking native constraints are deferred as
+  `data-kf-*` because a no-JavaScript client cannot know which branches the
+  enhancer will hide. Singular required controls and the first radio of a
+  required group still receive `aria-required="true"`; an enhancer may restore
+  native `required` while the branch is visible.
+- **Custom elements:** a hidden mirror cannot carry the user-facing control's
+  constraint semantics. The custom element or its custom renderer must expose
+  an appropriate role and required state itself (for example
+  `aria-required="true"` through field attributes or text in its accessible
+  description). Server-side validation remains required either way.
 
 ### Hidden controls and errors
 

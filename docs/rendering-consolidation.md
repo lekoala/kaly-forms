@@ -29,7 +29,7 @@ as a versioned local asset and no frontend build pipeline.
 | --- | --- | --- |
 | Add form, wrapper, label, help, error or action classes | `FormTheme::attributes()` with `RenderPart` | Already sufficient; no structural API needed. |
 | Choose `input`/`textarea`/`select`/`check`/`radio`/`file` classes | `instanceof` checks in the theme | Worked for built-in fields but described PHP classes rather than rendered markup and became unreliable with custom renderers or substituted fields. |
-| Add a class to each radio/checkbox item label | Theme alone | Not sufficient: the item label is structure emitted by the group renderer. A narrow renderer override is the correct existing axis. |
+| Add a class to each radio/checkbox item label | Theme alone | Not sufficient: Actual CSS styles inputs with `.check`/`.radio` but lays out their wrapping labels with `.choice`. The item label is structure emitted by the group renderer, so a narrow renderer override remains the correct compatible axis. |
 | Show a required marker as a CSS pseudo-element | `ThemeContext::required()` on `Label`/`Legend` | Already sufficient when the design system accepts pseudo-elements. |
 | Insert Actual CSS `.required-mark` markup inside a label/legend | Theme attributes alone | Not sufficient: attributes cannot add child markup. A general label HTML hook would make the theme a second renderer. |
 | Replace control markup while retaining semantics | `NodeRendererRegistry` | Already sufficient and validated by the showcase. |
@@ -60,8 +60,14 @@ as a versioned local asset and no frontend build pipeline.
   custom renderers while preserving the old one-argument call.
 - Added optional `RequiredMarkerProvider`; default row/group rendering inserts
   the trusted marker after the escaped label text in labels and legends.
-- Added regression tests for control metadata, custom renderer compatibility,
-  required markers, hidden mirrors, global versus inline errors, escaping and
+- Added `RenderContext::inputControlKind()` and `inputStateValue()` so custom
+  input renderers can reuse effective input-type classification and
+  password-value omission instead of duplicating security-sensitive logic.
+- Conditionally required singular controls and required radio groups expose
+  `aria-required` when native `required` is deferred.
+- Added regression tests for control metadata, input type overrides, password
+  value omission, custom renderer compatibility, required markers, conditional
+  required metadata, hidden mirrors, global versus inline errors, escaping and
   accessibility associations.
 - Added the comprehensive plain-PHP Actual CSS showcase.
 
@@ -69,7 +75,8 @@ as a versioned local asset and no frontend build pipeline.
 
 - Ordinary design-system classes were already possible through attributes.
 - Radio/checkbox item wrappers were solved by replacing only their node
-  renderers in the example profile; no new render part was needed.
+  renderers in the example profile; no new render part was needed. The two
+  overrides now share one private implementation in the example.
 - Field implementation substitution already worked through `FieldTypes`; the
   showcase proves the application definition does not change.
 - Global versus field errors did not need another `RenderPart`: `$node === null`
@@ -87,6 +94,9 @@ as a versioned local asset and no frontend build pipeline.
 - Any automatic DTO-to-form generation or reflection synchronization between
   request input schemas and browser hints.
 - Any bridge package or mandatory dependency on Kaly, kaly-tpl or Actual CSS.
+- Adapting the current `kaly-demo-app` `ActualTheme` after `kaly-forms` 0.3.0
+  is published, then running its complete suite. That is release-follow-up
+  integration work, not a change to this library pre-release pull request.
 - Additional render parts for control families, item labels or error kinds.
   Current evidence does not justify that complexity.
 - Reference enhancement JavaScript as a supported API. `assets/enhance.js`
@@ -100,10 +110,14 @@ The release is pre-1.0, but the changes are intended to be additive:
 - Existing calls to `ThemeContext` constructor arguments remain valid; the
   control kind is a new optional trailing constructor value.
 - Existing calls to `RenderContext::attributes()` and `controlAttributes()`
-  remain valid because the new parameters are optional.
+  remain valid because the new parameters are optional. The input type/value
+  helpers are additive methods; custom renderers that do not use them keep
+  working.
 - Renderers that do not declare a control kind keep working and expose `null`
   rather than an incorrect native family guessed from the PHP field class.
-- `RequiredMarkerProvider` is opt-in. The default profile output is unchanged.
+- `RequiredMarkerProvider` is opt-in. The default profile output is unchanged
+  except for additive `aria-required` metadata on conditionally required
+  controls.
 - Hidden fields still receive `RenderPart::Control`; consumers relying on that
   hook are not broken. They can now opt out with `ControlKind::Hidden`.
 - Hidden mirrors inside readonly/custom-element controls remain undecorated
@@ -111,7 +125,7 @@ The release is pre-1.0, but the changes are intended to be additive:
 
 ## Validation performed
 
-- `composer test` passes in `kaly-forms`: 123 PHPUnit tests / 409 assertions,
+- `composer test` passes in `kaly-forms`: 126 PHPUnit tests / 426 assertions,
   PHPStan, Mago lint and format checks.
 - The showcase was inspected in a real browser at desktop and mobile widths, in
   light and dark color schemes, with initial and invalid states and no

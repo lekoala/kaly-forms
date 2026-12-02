@@ -13,12 +13,19 @@ API may change between minor releases until 1.0.
   `Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). Default
   renderers pass explicit kinds; custom renderers may pass one to
   `RenderContext::controlAttributes()`. Existing renderers remain compatible and
-  expose `null` when they do not declare their output. Text-input kinds follow
-  the effective input type, including a field-level `type` attribute override.
+  expose `null` when they do not declare their output. Input control kinds
+  follow the effective input type, including a field-level `type` attribute
+  override; password state values are never re-emitted when the semantic or
+  effective input type is `password` (case-insensitive).
 - Optional `RequiredMarkerProvider` for themes/profiles that need real
   required-marker markup inside labels or legends (for example Actual CSS
   `.required-mark`). Label text remains escaped and the semantic required
   constraint remains the accessible indication.
+- `RenderContext::inputControlKind()` and `RenderContext::inputStateValue()`
+  helpers for custom input renderers.
+- Conditionally required singular controls and radio groups expose
+  `aria-required="true"` when native `required` is deferred as
+  `data-kf-required`.
 - Comprehensive plain-PHP rendering showcase under `examples/actual-css/`,
   using the published Actual CSS 0.22.0 stylesheet as a vendored versioned
   asset. The same definition and state render through the default and Actual
@@ -36,7 +43,8 @@ API may change between minor releases until 1.0.
   them with `ControlKind::Hidden`. Hidden mirrors inside readonly and custom
   element controls remain undecorated submission plumbing.
 - The default profile output is unchanged unless a profile opts into the new
-  metadata or marker provider.
+  metadata or marker provider, except that conditionally required controls now
+  carry additive `aria-required` accessibility metadata.
 
 ## 0.2.0
 
