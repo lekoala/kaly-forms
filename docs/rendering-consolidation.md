@@ -146,6 +146,11 @@ The release is pre-1.0, but the changes are intended to be additive:
   choice layout merely by styling the inputs: wrapping text loses alignment and
   hanging indentation. Keeping the narrow `.choice` structural override is
   therefore justified; no additional render part or helper was added.
+- The choice-cards example was inspected in the invalid state in both profiles:
+  Actual CSS cards exposed the same radio names, values, checked state, first-
+  control `required` projection and help associations as the plain profile, and
+  a real mouse click on a card body selected its radio without a visual
+  regression to the existing `.choice` controls.
 - The branch was copied into the local `vendor/lekoala/kaly-forms` installation
   of `lekoala/kaly-demo-app` at commit `ae1b16f`. The unmodified demo theme and
   contact flow passed the complete demo suite: 38 tests / 203 assertions.
