@@ -30,5 +30,17 @@ final class ActualCssShowcaseTest extends TestCase
             $this->assertStringContainsString('type="radio"', $input);
             $this->assertStringContainsString('data-kf-field="deliveryAddress"', $input);
         }
+
+        $this->assertSame(3, substr_count($html, 'class="stack tight"'));
+        $this->assertSame(4, substr_count($html, 'choice-card chip'));
+
+        preg_match_all('/<input[^>]*name="featureSelection\[\]"[^>]*>/', $html, $featureMatches);
+        $featureInputs = $featureMatches[0];
+        $this->assertCount(8, $featureInputs);
+        $this->assertSame(4, substr_count(implode('', $featureInputs), ' checked'));
+        foreach ($featureInputs as $input) {
+            $this->assertStringContainsString('type="checkbox"', $input);
+            $this->assertStringContainsString('data-kf-value-kind="list"', $input);
+        }
     }
 }

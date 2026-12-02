@@ -30,14 +30,17 @@ final class ActualProfile
             return self::renderChoiceGroup($field, $context, radio: false);
         });
         $renderers->register(DeliveryAddressField::class, DeliveryAddressRenderer::cards(...));
+        $renderers->register(ProjectFeatureField::class, ProjectFeatureRenderer::chips(...));
 
         return new RenderProfile(new ActualTheme(), $renderers);
     }
 
     /**
      * Actual CSS styles the input itself through .radio/.check, but it lays
-     * out the wrapping label through .choice. That label is structure, not a
-     * field label attribute, so this profile keeps a narrow renderer override.
+     * out the wrapping label through .choice. Its documented group composition
+     * uses an outer .stack.tight so consecutive options do not touch. Both are
+     * structure, not field-label attributes, so this profile keeps a narrow
+     * renderer override.
      */
     private static function renderChoiceGroup(RadioGroupField|CheckboxGroupField $field, RenderContext $context, bool $radio): Html
     {
@@ -69,7 +72,7 @@ final class ActualProfile
                 . '</span></label>';
             $index++;
         }
-        return $context->fieldGroup($field, $out);
+        return $context->fieldGroup($field, '<div class="stack tight">' . $out . '</div>');
     }
 
     /**

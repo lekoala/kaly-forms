@@ -7,12 +7,16 @@ require_once __DIR__ . '/ActualTheme.php';
 require_once __DIR__ . '/ActualProfile.php';
 require_once __DIR__ . '/DeliveryAddressField.php';
 require_once __DIR__ . '/DeliveryAddressRenderer.php';
+require_once __DIR__ . '/ProjectFeatureField.php';
+require_once __DIR__ . '/ProjectFeatureRenderer.php';
 require_once __DIR__ . '/ShowcaseDateField.php';
 
 use Kaly\Forms\Action\SubmitAction;
 use Kaly\Forms\Examples\ActualCss\ActualProfile;
 use Kaly\Forms\Examples\ActualCss\DeliveryAddressField;
 use Kaly\Forms\Examples\ActualCss\DeliveryAddressRenderer;
+use Kaly\Forms\Examples\ActualCss\ProjectFeatureField;
+use Kaly\Forms\Examples\ActualCss\ProjectFeatureRenderer;
 use Kaly\Forms\Examples\ActualCss\ShowcaseDateField;
 use Kaly\Forms\Field\DateField;
 use Kaly\Forms\Fields;
@@ -44,7 +48,8 @@ function showcaseFields(): Fields
 function showcaseChoiceChildren(Fields $fields): array
 {
     return [
-        new Fieldset(legend: 'Choice controls', children: [
+        new Heading(3, 'Choice controls'),
+        new Group(children: [
             $fields->choice(
                 'country',
                 label: 'Single select with optgroups',
@@ -64,8 +69,8 @@ function showcaseChoiceChildren(Fields $fields): array
                     'Technical' => ['php' => 'PHP', 'css' => 'CSS'],
                     'Creative' => ['design' => 'Design', 'writing' => 'Writing'],
                 ],
-                help: 'Use the platform modifier key to select several values',
-                size: 5,
+                help: 'Native listbox for larger sets; prefer checkboxes or chips for a few visible choices',
+                size: 6,
             ),
             $fields->radio(
                 'contactPreference',
@@ -80,6 +85,13 @@ function showcaseChoiceChildren(Fields $fields): array
                 choices: ['email' => 'Email', 'sms' => 'SMS', 'post' => 'Post'],
                 help: 'Select at least one channel; multiple values are submitted as a list',
                 required: true,
+            ),
+            new ProjectFeatureField(
+                name: 'featureSelection',
+                label: 'Choice chips',
+                choices: ['php' => 'PHP', 'css' => 'CSS', 'design' => 'Design', 'writing' => 'Writing'],
+                help: 'Compact visual selection with the same list submission semantics',
+                strictChoices: true,
             ),
             new DeliveryAddressField(
                 name: 'deliveryAddress',
@@ -188,6 +200,7 @@ function showcaseState(string $mode): FormState
             '_csrf' => 'example-token',
             'reference' => 'KF-2026-0001',
             'deliveryAddress' => 'home',
+            'featureSelection' => ['php'],
             'accentColor' => '#3366ff',
             'disabledCode' => 'LOCKED',
         ]);
@@ -209,6 +222,7 @@ function showcaseState(string $mode): FormState
         'contactPreference' => 'email',
         'channels' => ['email', 'sms'],
         'deliveryAddress' => 'work',
+        'featureSelection' => ['php', 'design'],
         'terms' => false,
         'reference' => 'KF-2026-0001',
         'accentColor' => '#3366ff',
@@ -234,6 +248,7 @@ $state = showcaseState($mode);
 
 $plainRenderers = NodeRendererRegistry::defaults();
 $plainRenderers->register(DeliveryAddressField::class, DeliveryAddressRenderer::plain(...));
+$plainRenderers->register(ProjectFeatureField::class, ProjectFeatureRenderer::plain(...));
 $plainProfile = new RenderProfile(new DefaultTheme(), $plainRenderers);
 
 $plainForm = (new FormFactory(profile: $plainProfile))->create(
@@ -284,9 +299,9 @@ if (PHP_SAPI !== 'cli') {
     <p class="showcase-note">
       The date field implementation is substituted through FieldTypes; radio
       and checkbox groups use structural renderer overrides in the Actual
-      profile. The delivery-address custom field renders as plain radios in
-      the default profile and as choice cards in the Actual profile. IDs,
-      names, help references and error associations stay owned
+      profile. Custom semantic fields render as plain radios/checkboxes in
+      the default profile and as choice cards or chips in the Actual profile.
+      IDs, names, help references and error associations stay owned
       by RenderContext.
     </p>
   </header>
