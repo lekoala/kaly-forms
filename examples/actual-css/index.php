@@ -5,10 +5,14 @@ declare(strict_types=1);
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
 require_once __DIR__ . '/ActualTheme.php';
 require_once __DIR__ . '/ActualProfile.php';
+require_once __DIR__ . '/DeliveryAddressField.php';
+require_once __DIR__ . '/DeliveryAddressRenderer.php';
 require_once __DIR__ . '/ShowcaseDateField.php';
 
 use Kaly\Forms\Action\SubmitAction;
 use Kaly\Forms\Examples\ActualCss\ActualProfile;
+use Kaly\Forms\Examples\ActualCss\DeliveryAddressField;
+use Kaly\Forms\Examples\ActualCss\DeliveryAddressRenderer;
 use Kaly\Forms\Examples\ActualCss\ShowcaseDateField;
 use Kaly\Forms\Field\DateField;
 use Kaly\Forms\Fields;
@@ -23,6 +27,9 @@ use Kaly\Forms\Node\Group;
 use Kaly\Forms\Node\Heading;
 use Kaly\Forms\Node\Layouts;
 use Kaly\Forms\Node\Text;
+use Kaly\Forms\Render\DefaultTheme;
+use Kaly\Forms\Render\NodeRendererRegistry;
+use Kaly\Forms\Render\RenderProfile;
 
 function showcaseFields(): Fields
 {
@@ -73,6 +80,18 @@ function showcaseChoiceChildren(Fields $fields): array
                 choices: ['email' => 'Email', 'sms' => 'SMS', 'post' => 'Post'],
                 help: 'Select at least one channel; multiple values are submitted as a list',
                 required: true,
+            ),
+            new DeliveryAddressField(
+                name: 'deliveryAddress',
+                label: 'Delivery address choice cards',
+                choices: [
+                    'home' => ['label' => 'Home', 'detail' => '12 Rue des Tanneurs, 1000 Brussels'],
+                    'work' => ['label' => 'Work', 'detail' => 'Avenue Louise 54, 1050 Ixelles'],
+                    'pickup' => ['label' => 'Pickup point', 'detail' => 'Collect within 7 days'],
+                ],
+                help: 'One custom semantic field rendered as plain radios and as Actual CSS choice cards',
+                required: true,
+                strictChoices: true,
             ),
             $fields->checkbox('terms', label: 'Required checkbox: I accept the terms', required: true),
         ]),
@@ -168,6 +187,7 @@ function showcaseState(string $mode): FormState
         return FormState::from(values: [
             '_csrf' => 'example-token',
             'reference' => 'KF-2026-0001',
+            'deliveryAddress' => 'home',
             'accentColor' => '#3366ff',
             'disabledCode' => 'LOCKED',
         ]);
@@ -188,6 +208,7 @@ function showcaseState(string $mode): FormState
         'interests' => ['php', 'design'],
         'contactPreference' => 'email',
         'channels' => ['email', 'sms'],
+        'deliveryAddress' => 'work',
         'terms' => false,
         'reference' => 'KF-2026-0001',
         'accentColor' => '#3366ff',
@@ -211,10 +232,16 @@ $fields = showcaseFields();
 $children = showcaseChildren($fields);
 $state = showcaseState($mode);
 
-$plainForm = (new FormFactory())->create(name: 'plain-showcase', action: '/showcase', children: $children, actions: [new SubmitAction(
-    'save',
-    'Save showcase',
-)])->withState($state);
+$plainRenderers = NodeRendererRegistry::defaults();
+$plainRenderers->register(DeliveryAddressField::class, DeliveryAddressRenderer::plain(...));
+$plainProfile = new RenderProfile(new DefaultTheme(), $plainRenderers);
+
+$plainForm = (new FormFactory(profile: $plainProfile))->create(
+    name: 'plain-showcase',
+    action: '/showcase',
+    children: $children,
+    actions: [new SubmitAction('save', 'Save showcase')],
+)->withState($state);
 
 $actualForm = (new FormFactory(profile: ActualProfile::create()))->create(
     name: 'actual-showcase',
@@ -257,7 +284,9 @@ if (PHP_SAPI !== 'cli') {
     <p class="showcase-note">
       The date field implementation is substituted through FieldTypes; radio
       and checkbox groups use structural renderer overrides in the Actual
-      profile. IDs, names, help references and error associations stay owned
+      profile. The delivery-address custom field renders as plain radios in
+      the default profile and as choice cards in the Actual profile. IDs,
+      names, help references and error associations stay owned
       by RenderContext.
     </p>
   </header>

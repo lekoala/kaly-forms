@@ -39,7 +39,7 @@ final readonly class ActualTheme implements FormTheme, RequiredMarkerProvider
             RenderPart::Errors => ['class' => $node === null ? 'alert danger' : 'field-error'],
             RenderPart::Actions => ['class' => 'cluster form-actions'],
             RenderPart::Action => ['class' => 'btn primary'],
-            RenderPart::Fieldset => ['class' => $context->invalid() ? 'field field-group danger' : 'field-group'],
+            RenderPart::Fieldset => ['class' => self::fieldsetClass($node, $context)],
             default => [],
         };
     }
@@ -47,5 +47,14 @@ final readonly class ActualTheme implements FormTheme, RequiredMarkerProvider
     public function requiredMarker(Field $field, ThemeContext $context): Html
     {
         return new Html(' <span class="required-mark" aria-hidden="true">*</span>');
+    }
+
+    private static function fieldsetClass(?FormNode $node, ThemeContext $context): string
+    {
+        $class = $context->invalid() ? 'field field-group danger' : 'field-group';
+        if ($node instanceof DeliveryAddressField) {
+            $class .= ' flush stack';
+        }
+        return $class;
     }
 }

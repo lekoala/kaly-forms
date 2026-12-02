@@ -289,21 +289,23 @@ final class RenderContext
     }
 
     /**
-     * Whether this radio in a required group carries native `required`.
-     * HTML treats one required radio per name as "one of the group".
+     * Whether this radio-like control in a required group carries native
+     * `required`. HTML treats one required radio per name as "one of the group".
      */
-    public function radioRequired(RadioGroupField $field, int $index): bool
+    public function radioRequired(Field $field, int $index): bool
     {
         return !$this->isConditional($field) && $index === 0 && $this->hasRequiredRule($field);
     }
 
     /**
-     * Required projection for one radio: native `required` on the first radio,
-     * or `data-kf-required` (restored by the optional JS) inside a conditional branch.
+     * Required projection for one radio-like control: native `required` on the
+     * first control, or `data-kf-required` (restored by the optional JS) inside
+     * a conditional branch. Custom single-choice renderers can reuse this
+     * projection without extending RadioGroupField.
      *
      * @return array<string,string|int|float|bool|null>
      */
-    public function radioRequiredAttributes(RadioGroupField $field, int $index): array
+    public function radioRequiredAttributes(Field $field, int $index): array
     {
         if ($index !== 0 || !$this->hasRequiredRule($field)) {
             return [];

@@ -29,6 +29,7 @@ final class ActualProfile
             /** @var CheckboxGroupField $field */ $field = $node;
             return self::renderChoiceGroup($field, $context, radio: false);
         });
+        $renderers->register(DeliveryAddressField::class, DeliveryAddressRenderer::cards(...));
 
         return new RenderProfile(new ActualTheme(), $renderers);
     }
