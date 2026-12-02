@@ -9,6 +9,7 @@ A deliberately small library for **framework-independent, server-first form pres
 - [`docs/interactions.md`](docs/interactions.md) — autocomplete, conditions, custom elements and multi-step boundaries
 - [`docs/integration.md`](docs/integration.md) — Kaly, Slim, Twig/Latte and design-system integration
 - [`docs/decisions.md`](docs/decisions.md) — design rationale and explicit non-goals
+- [`docs/rendering-consolidation.md`](docs/rendering-consolidation.md) — evidence and compatibility report for the rendering contract
 - [`AGENTS.md`](AGENTS.md) — invariants and contribution guidance
 
 It is not a replacement for request mapping or application/business validation. The intended split is:
@@ -66,7 +67,11 @@ $form = $forms->create(
 - a reference progressive-enhancement example (`assets/enhance.js`);
 - whole-form rendering with `echo $form`.
 
-### 3. Custom field type
+### 3. Rendering testbed
+
+`examples/actual-css/index.php` renders the same complete field-pack definition and `FormState` through the default profile and an example Actual CSS profile. It is plain PHP, uses a versioned vendored Actual CSS 0.22.0 asset, and demonstrates control metadata, required markers, renderer replacement and `FieldTypes` substitution without making Actual CSS a dependency.
+
+### 4. Custom field type
 
 A custom field is just a semantic PHP type plus a registered renderer:
 
@@ -90,7 +95,7 @@ $renderers->register(
 
 No reflection or service discovery is needed.
 
-### 4. Custom elements
+### 5. Custom elements
 
 `CustomElementField` renders a custom element and can keep a hidden native input as the canonical submitted value:
 

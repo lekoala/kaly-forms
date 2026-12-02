@@ -134,7 +134,11 @@ The renderer owns:
 - action markup;
 - mapping semantic node types to controls.
 
-Decoration (classes, attributes per rendering role) belongs to the theme, which receives a small read-only context (invalid/disabled/required/layout) instead of the whole renderer, so the two layers cannot merge.
+Decoration (classes, attributes per rendering role) belongs to the theme, which receives a small read-only context instead of the whole renderer, so the two layers cannot merge. In addition to `invalid`/`disabled`/`required`/`layout`, control decoration can expose a `ControlKind` supplied by the renderer. It describes the markup being emitted rather than the PHP field class: a substituted date implementation can still render as an input, a readonly field renders a display value plus a hidden mirror, a custom element remains `Custom`, and a composite renderer can classify each control separately.
+
+A theme is not a second HTML renderer. When markup structure must change (for example, a design system that requires a `<label class="choice">` wrapper around every radio), replace the relevant node renderer and reuse `RenderContext` for state, ids, escaping, aria associations and recursion. When only classes/attributes change, keep the default renderers and change the theme.
+
+Required-field presentation follows the same boundary. `required` is semantic rule metadata and projects to native or conditionally deferred constraints; a marker is presentation. Themes can decorate labels/legends because `ThemeContext::required()` is already exposed. If a design system requires marker markup rather than a pseudo-element, the optional `RequiredMarkerProvider` interface is the narrow structural seam shared by the default row/group renderers. Fields do not acquire presentation-only `requiredMark` properties.
 
 This permits an application to render the same definition through Plain, Actual, Bootstrap or Tailwind profiles without changing form definitions.
 

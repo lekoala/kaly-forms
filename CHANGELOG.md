@@ -4,6 +4,39 @@ All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and is currently pre-1.0: the public
 API may change between minor releases until 1.0.
 
+## Unreleased
+
+### Added
+
+- `ControlKind` and `ThemeContext::controlKind()`: renderers can expose the
+  family of the control they actually emit (`Input`, `Textarea`, `Select`,
+  `Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). Default
+  renderers pass explicit kinds; custom renderers may pass one to
+  `RenderContext::controlAttributes()`. Existing renderers remain compatible and
+  expose `null` when they do not declare their output.
+- Optional `RequiredMarkerProvider` for themes/profiles that need real
+  required-marker markup inside labels or legends (for example Actual CSS
+  `.required-mark`). Label text remains escaped and the semantic required
+  constraint remains the accessible indication.
+- Comprehensive plain-PHP rendering showcase under `examples/actual-css/`,
+  using the published Actual CSS 0.22.0 stylesheet as a vendored versioned
+  asset. The same definition and state render through the default and Actual
+  CSS profiles; the example also covers renderer replacement and `FieldTypes`
+  substitution.
+- `docs/rendering-consolidation.md`, recording confirmed friction, implemented
+  improvements, solutions that required no API change and deferred proposals.
+
+### Compatibility notes
+
+- `FormTheme` is unchanged; `RequiredMarkerProvider` is opt-in.
+- `ThemeContext`, `RenderContext::attributes()` and
+  `RenderContext::controlAttributes()` only gain optional trailing parameters.
+- Hidden fields still receive `RenderPart::Control`; themes can now distinguish
+  them with `ControlKind::Hidden`. Hidden mirrors inside readonly and custom
+  element controls remain undecorated submission plumbing.
+- The default profile output is unchanged unless a profile opts into the new
+  metadata or marker provider.
+
 ## 0.2.0
 
 ### Added

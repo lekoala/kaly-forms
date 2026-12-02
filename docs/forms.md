@@ -149,6 +149,91 @@ Server-side code must still derive or validate protected values. The name descri
 
 `FileField(required: true)` renders native `required`, but structural validation can only enforce it when the validator knows about uploads: pass a `FilePresence` adapter (`new StructuralValidator($files)`) backed by your request's uploaded files. Without an adapter, the required-file check is skipped server-side and the application must validate the upload itself — `required` alone is not a server guarantee.
 
+## Theme and renderer contract
+
+The separation is deliberate:
+
+```text
+FormTheme           decorates existing markup through attributes
+NodeRenderer        owns markup structure
+Field               describes the semantic control and constraints
+FormState           carries one render's values and errors
+```
+
+A theme never receives the renderer and never returns HTML for ordinary
+`RenderPart` decoration. It receives a small `ThemeContext` with:
+
+- `invalid()` — the node has field errors;
+- `disabled()` — the field attributes contain `disabled`;
+- `required()` — the field has a structural required/checked rule, including a
+  conditionally deferred one;
+- `layout()` — the semantic layout intention of a `Group`;
+- `controlKind()` — the family of the control actually being rendered when the
+  current part is `RenderPart::Control`.
+
+`ControlKind` is renderer metadata, not a field-class alias. The default
+renderers pass the kind of the markup they emit (`Input`, `Textarea`, `Select`,
+`Checkbox`, `Radio`, `File`, `Hidden`, `Display` or `Custom`). A custom renderer
+should pass the same information when it calls `controlAttributes()`:
+
+```php
+$attrs = $context->controlAttributes($field, ControlKind::Input);
+```
+
+Renderers written before this hook can keep calling `controlAttributes($field)`:
+they remain compatible and expose `null` instead of letting the library guess a
+wrong native category from the PHP class. Composite renderers may pass a
+different kind for each control they emit.
+
+### Required markers
+
+Requiredness remains semantic rule metadata. There is deliberately no
+`requiredMark` property on every field: whether a required field shows an
+asterisk, text, or nothing is presentation policy.
+
+For many design systems, decorating the existing label or legend is enough:
+`RenderPart::Label` and `RenderPart::Legend` already receive
+`ThemeContext::required()`, so a theme can add a class and CSS can paint a
+marker. Native `required` (or deferred `data-kf-required` in an inactive
+conditional branch) remains the accessible semantic indication.
+
+When the design system requires real marker markup — Actual CSS documents a
+`<span class="required-mark" aria-hidden="true">` inside the label — implement
+the narrow optional `RequiredMarkerProvider` interface on the theme:
+
+```php
+final readonly class ActualTheme implements FormTheme, RequiredMarkerProvider
+{
+    public function requiredMarker(Field $field, ThemeContext $context): Html
+    {
+        return new Html(' <span class="required-mark" aria-hidden="true">*</span>');
+    }
+
+    // attributes() implementation...
+}
+```
+
+The default `fieldRow()` and `fieldGroup()` insert that trusted marker after the
+escaped label text. It covers labels and legends of grouped controls, preserves
+`for`/`id` and `aria` associations, and does not duplicate an accessible
+announcement when the marker uses `aria-hidden="true"`. Do not use a visual
+marker as the only indication: keep the structural rule on the field.
+
+### Hidden controls and errors
+
+A `HiddenField` is still rendered through `RenderPart::Control` because existing
+consumers may rely on that decoration hook. It is now distinguishable through
+`ControlKind::Hidden`, so a theme can opt out without the library silently
+changing compatibility. Hidden mirrors owned by `ReadonlyField` and
+`CustomElementField` are submission plumbing, not visible controls: they do not
+receive visible-control decoration.
+
+`RenderPart::Errors` intentionally has two meanings distinguished by the node:
+`$node === null` is a form-level error summary (the renderer adds
+`role="alert"`), while a field node is inline field feedback referenced by
+`aria-describedby`. Errors attached to hidden, unknown or inactive fields are
+surfaced with the global errors instead of disappearing.
+
 ## Custom fields
 
 Applications should be able to define semantic fields without modifying the package.
