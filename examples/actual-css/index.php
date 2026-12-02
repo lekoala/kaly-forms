@@ -69,7 +69,7 @@ function showcaseChoiceChildren(Fields $fields): array
                     'Technical' => ['php' => 'PHP', 'css' => 'CSS'],
                     'Creative' => ['design' => 'Design', 'writing' => 'Writing'],
                 ],
-                help: 'Native listbox for larger sets; prefer checkboxes or chips for a few visible choices',
+                help: 'Native fallback; you can select more than one option',
                 size: 6,
             ),
             $fields->radio(

@@ -86,9 +86,10 @@ as a versioned local asset and no frontend build pipeline.
 - Radio/checkbox item wrappers and inter-option composition were solved by
   replacing only their node renderers in the example profile; no new render
   part was needed. The two overrides now share one private implementation.
-- Ergonomic alternatives to a small multiple select were solved by adding a
-  native checkbox group and choice-chip example. The multiple select remains in
-  the catalogue because it is part of the field-pack contract.
+- Multiple-choice ergonomics follow the upstream Actual CSS policy: use
+  checkboxes or chips for a short visible set, a multi-value combobox for a
+  long searchable set, and a native `<select multiple size="...">` only as the
+  fallback. No upstream report or vendored stylesheet patch is needed.
 - Field implementation substitution already worked through `FieldTypes`; the
   showcase proves the application definition does not change.
 - Global versus field errors did not need another `RenderPart`: `$node === null`
@@ -112,12 +113,6 @@ as a versioned local asset and no frontend build pipeline.
 - Additional render parts for control families, item labels, option-list
   composition or error kinds. Current evidence does not justify that
   complexity.
-- Native multiple-select visual refinements in Actual CSS itself. The 0.22.0
-  stylesheet correctly excludes listboxes from the chevron treatment, but its
-  shared `.select` text-control geometry has no dedicated native `option` or
-  `optgroup` spacing/selection treatment. A minimal reproduction is the
-  showcase's `<select class="select" multiple size="6">` with two optgroups;
-  that limitation belongs upstream and the vendored stylesheet is not patched.
 - Reference enhancement JavaScript as a supported API. `assets/enhance.js`
   remains an example around the `data-kf-*` contract.
 
