@@ -29,10 +29,10 @@ as a versioned local asset and no frontend build pipeline.
 | --- | --- | --- |
 | Add form, wrapper, label, help, error or action classes | `FormTheme::attributes()` with `RenderPart` | Already sufficient; no structural API needed. |
 | Choose `input`/`textarea`/`select`/`check`/`radio`/`file` classes | `instanceof` checks in the theme | Worked for built-in fields but described PHP classes rather than rendered markup and became unreliable with custom renderers or substituted fields. |
-| Add a class to each radio/checkbox item label | Theme alone | Not sufficient: Actual CSS styles inputs with `.check`/`.radio` but lays out their wrapping labels with `.choice`. The item label is structure emitted by the group renderer, so a narrow renderer override remains the correct compatible axis. |
+| Add a class to each radio/checkbox item label and compose consecutive options | Theme alone | Not sufficient: Actual CSS styles inputs with `.check`/`.radio`, lays out item labels with `.choice`, and separates consecutive options through an outer `.stack.tight` or `.cluster`. That markup is structure emitted by the group renderer, so a narrow renderer override remains the correct compatible axis. |
 | Show a required marker as a CSS pseudo-element | `ThemeContext::required()` on `Label`/`Legend` | Already sufficient when the design system accepts pseudo-elements. |
 | Insert Actual CSS `.required-mark` markup inside a label/legend | Theme attributes alone | Not sufficient: attributes cannot add child markup. A general label HTML hook would make the theme a second renderer. |
-| Replace control markup while retaining semantics | `NodeRendererRegistry` | Sufficient and validated by the showcase, including a custom semantic delivery-address field rendered as plain radios in one profile and as Actual CSS choice cards in another. |
+| Replace control markup while retaining semantics | `NodeRendererRegistry` | Sufficient and validated by the showcase, including custom semantic fields rendered as plain radios/checkboxes in one profile and as Actual CSS choice cards or chips in another. |
 | Substitute a concrete implementation for a semantic field concept | `FieldTypes` | Already sufficient and validated by the date-field substitution in the showcase. |
 | Distinguish global and inline errors | `RenderPart::Errors` plus `$node === null` | Sufficient; now documented and tested rather than expanded. |
 | Distinguish hidden submission controls | No explicit metadata | Real gap for safe decoration; fixed through `ControlKind::Hidden` without removing the existing decoration hook. |
@@ -49,8 +49,9 @@ as a versioned local asset and no frontend build pipeline.
    hidden inputs but had no declarative way to know they were hidden submission
    values rather than visible controls.
 4. **Group item structure is design-system structure.** Actual CSS expects a
-   `label.choice` wrapper around radio/checkbox items. This is not an attribute
-   problem and therefore correctly requires a renderer override.
+   `label.choice` wrapper around radio/checkbox items and a layout wrapper
+   between consecutive items. This is not an attribute problem and therefore
+   correctly requires a renderer override.
 
 ## Improvements implemented
 
@@ -72,16 +73,22 @@ as a versioned local asset and no frontend build pipeline.
 - Added regression tests for control metadata, input type overrides, password
   value omission, custom renderer compatibility, required markers, conditional
   required metadata, hidden mirrors, global versus inline errors, escaping,
-  accessibility associations and cross-profile choice-card submission semantics.
+  accessibility associations and cross-profile choice-card/chip submission
+  semantics.
 - Added the comprehensive plain-PHP Actual CSS showcase, including Actual CSS
-  choice cards as an advanced custom-component integration.
+  choice cards and chips as advanced custom-component integrations. Radio and
+  checkbox groups use the documented `.choice` item markup inside an outer
+  `.stack.tight`, so options wrap cleanly instead of touching.
 
 ## Problems resolved without API changes
 
 - Ordinary design-system classes were already possible through attributes.
-- Radio/checkbox item wrappers were solved by replacing only their node
-  renderers in the example profile; no new render part was needed. The two
-  overrides now share one private implementation in the example.
+- Radio/checkbox item wrappers and inter-option composition were solved by
+  replacing only their node renderers in the example profile; no new render
+  part was needed. The two overrides now share one private implementation.
+- Ergonomic alternatives to a small multiple select were solved by adding a
+  native checkbox group and choice-chip example. The multiple select remains in
+  the catalogue because it is part of the field-pack contract.
 - Field implementation substitution already worked through `FieldTypes`; the
   showcase proves the application definition does not change.
 - Global versus field errors did not need another `RenderPart`: `$node === null`
@@ -102,8 +109,15 @@ as a versioned local asset and no frontend build pipeline.
 - Adapting the current `kaly-demo-app` `ActualTheme` after `kaly-forms` 0.3.0
   is published, then running its complete suite. That is release-follow-up
   integration work, not a change to this library pre-release pull request.
-- Additional render parts for control families, item labels or error kinds.
-  Current evidence does not justify that complexity.
+- Additional render parts for control families, item labels, option-list
+  composition or error kinds. Current evidence does not justify that
+  complexity.
+- Native multiple-select visual refinements in Actual CSS itself. The 0.22.0
+  stylesheet correctly excludes listboxes from the chevron treatment, but its
+  shared `.select` text-control geometry has no dedicated native `option` or
+  `optgroup` spacing/selection treatment. A minimal reproduction is the
+  showcase's `<select class="select" multiple size="6">` with two optgroups;
+  that limitation belongs upstream and the vendored stylesheet is not patched.
 - Reference enhancement JavaScript as a supported API. `assets/enhance.js`
   remains an example around the `data-kf-*` contract.
 
@@ -131,7 +145,7 @@ The release is pre-1.0, but the changes are intended to be additive:
 
 ## Validation performed
 
-- `composer test` passes in `kaly-forms`: 127 PHPUnit tests / 445 assertions,
+- `composer test` passes in `kaly-forms`: 127 PHPUnit tests / 465 assertions,
   PHPStan, Mago lint and format checks.
 - The showcase was inspected in a real browser at desktop and mobile widths, in
   light and dark color schemes, with initial and invalid states and no

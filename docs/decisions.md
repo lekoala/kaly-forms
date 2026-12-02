@@ -90,13 +90,14 @@ renderers can honestly expose `null`. Themes stay declarative without turning
 `RenderPart` into a markup matrix.
 
 Radio/checkbox item labels were re-examined separately. Actual CSS does not
-fully implement its documented inline-choice layout with the standard unclassed
-`<label><input …> text</label>` markup: `.check`/`.radio` style the input, but
-`.choice` owns the label layout. A new item-label render part could avoid the
-renderer override, but it would either change output for existing label themes
-or require a parallel opt-in decoration API. With only one demonstrated design
-system needing it, the narrow structural renderer override remains the smaller
-and more compatible extension point.
+fully implement its documented choice layout with the standard unclassed
+`<label><input …> text</label>` markup: `.check`/`.radio` style the input,
+`.choice` owns the label layout, and `.stack.tight`/`.cluster` compose spacing
+between consecutive options. A new item-label or option-list render part could
+avoid the renderer override, but it would either change output for existing
+label themes or require a parallel opt-in decoration API. With only one
+demonstrated design system needing it, the narrow structural renderer override
+remains the smaller and more compatible extension point.
 
 The reusable helpers added to `RenderContext` are different in kind: they do
 not create a rendering role or policy. They centralize effective input-type

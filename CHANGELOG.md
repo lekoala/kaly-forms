@@ -33,8 +33,10 @@ API may change between minor releases until 1.0.
   using the published Actual CSS 0.22.0 stylesheet as a vendored versioned
   asset. The same definition and state render through the default and Actual
   CSS profiles; the example also covers renderer replacement, `FieldTypes`
-  substitution and a custom semantic delivery-address field rendered both as
-  plain radios and as Actual CSS choice cards.
+  substitution and custom semantic fields rendered as plain radios/checkboxes
+  or as Actual CSS choice cards and chips. Actual radio and checkbox groups use
+  the documented `.choice` plus `.stack.tight` composition so consecutive
+  options do not touch.
 - `docs/rendering-consolidation.md`, recording confirmed friction, implemented
   improvements, solutions that required no API change and deferred proposals.
 
