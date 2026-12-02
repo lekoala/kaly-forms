@@ -79,13 +79,18 @@ final class RenderContext
     }
 
     /** @return array<string,string|int|float|bool|null> */
-    public function attributes(RenderPart $part, ?FormNode $node): array
+    public function attributes(RenderPart $part, ?FormNode $node, ?ControlKind $controlKind = null): array
+    {
+        return $this->theme->attributes($part, $node, $this->themeContext($node, $controlKind));
+    }
+
+    private function themeContext(?FormNode $node, ?ControlKind $controlKind = null): ThemeContext
     {
         $invalid = $node instanceof Field && $this->errors($node) !== [];
         $required = $node instanceof Field && $this->hasRequiredRule($node);
         $disabled = $node instanceof Field && (bool) ($node->attributes['disabled'] ?? false);
         $layout = $node instanceof Group ? $node->layout : null;
-        return $this->theme->attributes($part, $node, new ThemeContext($invalid, $disabled, $required, $layout));
+        return new ThemeContext($invalid, $disabled, $required, $layout, $controlKind);
     }
 
     /**
@@ -112,13 +117,14 @@ final class RenderContext
      *
      * @return array<string,string|int|float|bool|null>
      */
-    public function controlAttributes(Field $field): array
+    public function controlAttributes(Field $field, ?ControlKind $controlKind = null): array
     {
         $aria = $this->ariaAttributes($field);
         if ($field instanceof RadioGroupField || $field instanceof CheckboxGroupField) {
             unset($aria['aria-describedby']);
         }
-        return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field), $field->attributes)];
+        $controlKind ??= ControlKind::defaultFor($field);
+        return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field, $controlKind), $field->attributes)];
     }
 
     /** @return array<string,string|int|float|bool|null> */
@@ -323,6 +329,7 @@ final class RenderContext
                 . $this->attrs([...$this->attributes(RenderPart::Label, $field), ...$association])
                 . '>'
                 . $this->e($field->label)
+                . $this->requiredMarker($field)
                 . '</label>';
         }
         $out .= $control . $this->fieldMessages($field);
@@ -352,11 +359,29 @@ final class RenderContext
             ])
             . '>';
         if ($field->label !== null) {
-            $out .= '<legend' . $this->attrs($this->attributes(RenderPart::Legend, $field)) . '>' . $this->e($field->label) . '</legend>';
+            $out .=
+                '<legend'
+                . $this->attrs($this->attributes(RenderPart::Legend, $field))
+                . '>'
+                . $this->e($field->label)
+                . $this->requiredMarker($field)
+                . '</legend>';
         }
         $out .= $control . $this->fieldMessages($field);
 
         return new Html($out . '</fieldset>');
+    }
+
+    private function requiredMarker(Field $field): string
+    {
+        if (!$this->theme instanceof RequiredMarkerProvider) {
+            return '';
+        }
+        $context = $this->themeContext($field);
+        if (!$context->required()) {
+            return '';
+        }
+        return $this->theme->requiredMarker($field, $context)?->value() ?? '';
     }
 
     /**

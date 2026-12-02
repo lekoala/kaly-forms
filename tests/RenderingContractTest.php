@@ -1,0 +1,284 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Kaly\Forms\Tests;
+
+use Kaly\Forms\Field\CheckboxField;
+use Kaly\Forms\Field\CheckboxGroupField;
+use Kaly\Forms\Field\ChoiceField;
+use Kaly\Forms\Field\CustomElementField;
+use Kaly\Forms\Field\DateField;
+use Kaly\Forms\Field\DateTimeField;
+use Kaly\Forms\Field\EmailField;
+use Kaly\Forms\Field\Field;
+use Kaly\Forms\Field\FileField;
+use Kaly\Forms\Field\HiddenField;
+use Kaly\Forms\Field\MultipleSelectField;
+use Kaly\Forms\Field\NumericField;
+use Kaly\Forms\Field\PasswordField;
+use Kaly\Forms\Field\RadioGroupField;
+use Kaly\Forms\Field\ReadonlyField;
+use Kaly\Forms\Field\TextareaField;
+use Kaly\Forms\Field\TextField;
+use Kaly\Forms\Field\TimeField;
+use Kaly\Forms\Fields;
+use Kaly\Forms\FormError;
+use Kaly\Forms\FormFactory;
+use Kaly\Forms\FormState;
+use Kaly\Forms\Html;
+use Kaly\Forms\Interaction\Condition;
+use Kaly\Forms\Node\FormNode;
+use Kaly\Forms\Render\ControlKind;
+use Kaly\Forms\Render\DefaultTheme;
+use Kaly\Forms\Render\FormTheme;
+use Kaly\Forms\Render\NodeRendererRegistry;
+use Kaly\Forms\Render\RenderContext;
+use Kaly\Forms\Render\RenderPart;
+use Kaly\Forms\Render\RenderProfile;
+use Kaly\Forms\Render\RequiredMarkerProvider;
+use Kaly\Forms\Render\ThemeContext;
+use PHPUnit\Framework\TestCase;
+
+final class RenderingContractTest extends TestCase
+{
+    public function testControlKindMatchesTheDefaultRenderedMarkup(): void
+    {
+        $fields = new Fields();
+        $theme = new ControlKindProbeTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'kinds',
+            action: '/kinds',
+            children: [
+                $fields->text('text'),
+                $fields->email('email'),
+                $fields->password('password'),
+                $fields->textarea('textarea'),
+                $fields->choice('choice', choices: ['a' => 'A']),
+                $fields->multipleSelect('multiple', choices: ['a' => 'A']),
+                $fields->checkbox('checkbox'),
+                $fields->checkboxGroup('checkboxes', choices: ['a' => 'A']),
+                $fields->radio('radio', choices: ['a' => 'A']),
+                $fields->date('date'),
+                $fields->time('time'),
+                $fields->dateTime('datetime'),
+                $fields->numeric('number'),
+                $fields->file('file'),
+                $fields->hidden('hidden'),
+                $fields->readonly('readonly'),
+                $fields->customElement('custom', 'x-widget'),
+            ],
+        );
+
+        $form->toHtml();
+
+        $expected = [
+            TextField::class => ControlKind::Input,
+            EmailField::class => ControlKind::Input,
+            PasswordField::class => ControlKind::Input,
+            TextareaField::class => ControlKind::Textarea,
+            ChoiceField::class => ControlKind::Select,
+            MultipleSelectField::class => ControlKind::Select,
+            CheckboxField::class => ControlKind::Checkbox,
+            CheckboxGroupField::class => ControlKind::Checkbox,
+            RadioGroupField::class => ControlKind::Radio,
+            DateField::class => ControlKind::Input,
+            TimeField::class => ControlKind::Input,
+            DateTimeField::class => ControlKind::Input,
+            NumericField::class => ControlKind::Input,
+            FileField::class => ControlKind::File,
+            HiddenField::class => ControlKind::Hidden,
+            ReadonlyField::class => ControlKind::Display,
+            CustomElementField::class => ControlKind::Custom,
+        ];
+        foreach ($expected as $class => $kind) {
+            $this->assertContains($kind, $theme->kinds[$class] ?? [], $class);
+        }
+    }
+
+    public function testCustomRendererCanDeclareItsActualControlKind(): void
+    {
+        $renderers = NodeRendererRegistry::defaults();
+        $renderers->register(ContractMoneyField::class, static function (FormNode $node, RenderContext $context): Html {
+            /** @var ContractMoneyField $field */ $field = $node;
+            $control =
+                '<input'
+                . $context->attrs([
+                    'type' => 'text',
+                    'inputmode' => 'decimal',
+                    'id' => $context->controlId($field),
+                    'name' => $field->name,
+                    ...$context->controlAttributes($field, ControlKind::Input),
+                ])
+                . '>';
+            return $context->fieldRow($field, $control);
+        });
+        $theme = new ControlKindProbeTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, $renderers)))->create(
+            name: 'money-form',
+            action: '/money',
+            children: [new ContractMoneyField('amount', label: 'Amount')],
+        );
+
+        $html = (string) $form;
+
+        $this->assertSame([ControlKind::Input], $theme->kinds[ContractMoneyField::class] ?? []);
+        $this->assertStringContainsString('id="kf-money-form-amount"', $html);
+    }
+
+    public function testLegacyCustomRendererKeepsWorkingWithoutControlKind(): void
+    {
+        $renderers = NodeRendererRegistry::defaults();
+        $renderers->register(ContractMoneyField::class, static function (FormNode $node, RenderContext $context): Html {
+            /** @var ContractMoneyField $field */ $field = $node;
+            $control = '<output' . $context->attrs($context->controlAttributes($field)) . '>0</output>';
+            return $context->fieldRow($field, $control);
+        });
+        $theme = new ControlKindProbeTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, $renderers)))->create(
+            name: 'money-form',
+            action: '/money',
+            children: [new ContractMoneyField('amount', label: 'Amount')],
+        );
+
+        $html = (string) $form;
+
+        $this->assertSame([null], $theme->kinds[ContractMoneyField::class] ?? []);
+        $this->assertStringContainsString('<output', $html);
+    }
+
+    public function testRequiredMarkerIsAvailableInLabelsAndLegendsWithoutChangingLabelEscaping(): void
+    {
+        $fields = new Fields();
+        $theme = new RequiredMarkerTheme();
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'requireds',
+            action: '/requireds',
+            children: [
+                $fields->text('name', label: '<b>Name</b>', required: true),
+                $fields->text('optional', label: 'Optional'),
+                $fields->radio('level', label: 'Level', choices: ['a' => 'A', 'b' => 'B'], required: true),
+                $fields->text('company', label: 'Company', required: true, visibleWhen: Condition::equals('kind', 'pro')),
+            ],
+        );
+
+        $html = (string) $form;
+
+        $marker = '<span class="required-mark" aria-hidden="true">*</span>';
+        $this->assertStringContainsString('&lt;b&gt;Name&lt;/b&gt;' . $marker, $html);
+        $this->assertStringContainsString('<legend class="field-label">Level' . $marker . '</legend>', $html);
+        $this->assertStringNotContainsString('Optional' . $marker, $html);
+        $this->assertSame(3, substr_count($html, 'required-mark'));
+        $this->assertMatchesRegularExpression('/<input[^>]+name="name"[^>]+required/', $html);
+        $this->assertMatchesRegularExpression('/<input[^>]+type="radio"[^>]+required/', $html);
+        $this->assertStringContainsString('data-kf-required', $html);
+        $this->assertStringNotContainsString('aria-label="required"', $html);
+    }
+
+    public function testHiddenSubmissionMirrorsAreNotDecoratedAsVisibleControls(): void
+    {
+        $fields = new Fields();
+        $theme = new class implements FormTheme {
+            public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
+            {
+                if ($part !== RenderPart::Control) {
+                    return [];
+                }
+                $kind = $context->controlKind();
+                return ['class' => 'kind-' . strtolower($kind === null ? 'none' : $kind->name)];
+            }
+        };
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'mirrors',
+            action: '/mirrors',
+            children: [
+                $fields->hidden('token'),
+                $fields->readonly('reference', label: 'Reference'),
+                $fields->customElement('date', 'date-picker', label: 'Date'),
+            ],
+        );
+
+        $html = (string) $form->withState(FormState::from([
+            'token' => 'csrf',
+            'reference' => 'REF-1',
+            'date' => '2026-01-01',
+        ]));
+
+        $this->assertMatchesRegularExpression('/<input name="token" type="hidden" value="csrf" class="kind-hidden">/', $html);
+        $this->assertStringContainsString(
+            '<span id="kf-mirrors-reference" aria-labelledby="kf-mirrors-reference-label" class="kind-display">REF-1</span>',
+            $html,
+        );
+        $this->assertMatchesRegularExpression('/<input type="hidden" name="reference" value="REF-1">/', $html);
+        $this->assertMatchesRegularExpression(
+            '/<input type="hidden" name="date" value="2026-01-01" data-kf-mirror-for="kf-mirrors-date" data-kf-field="date">/',
+            $html,
+        );
+        $this->assertStringContainsString(
+            '<date-picker id="kf-mirrors-date" data-kf-field="date" value="2026-01-01" class="kind-custom"></date-picker>',
+            $html,
+        );
+    }
+
+    public function testGlobalAndFieldErrorsKeepDistinctThemeNodes(): void
+    {
+        $fields = new Fields();
+        $theme = new class implements FormTheme {
+            /** @var list<bool> */
+            public array $errorNodeWasNull = [];
+
+            public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
+            {
+                if ($part === RenderPart::Errors) {
+                    $this->errorNodeWasNull[] = $node === null;
+                }
+                return [];
+            }
+        };
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'errors',
+            action: '/errors',
+            children: [$fields->text('name', label: 'Name')],
+        );
+
+        $html = (string) $form->withState(FormState::from(errors: [
+            new FormError('Global problem'),
+            new FormError('Field problem', 'name'),
+        ]));
+
+        $this->assertSame([true, false], $theme->errorNodeWasNull);
+        $this->assertSame(1, substr_count($html, 'role="alert"'));
+    }
+}
+
+final class ControlKindProbeTheme implements FormTheme
+{
+    /** @var array<class-string<FormNode>, list<ControlKind|null>> */
+    public array $kinds = [];
+
+    public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
+    {
+        if ($part === RenderPart::Control && $node !== null) {
+            $this->kinds[$node::class][] = $context->controlKind();
+        }
+        return [];
+    }
+}
+
+final class RequiredMarkerTheme extends DefaultTheme implements RequiredMarkerProvider
+{
+    public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
+    {
+        return match ($part) {
+            RenderPart::Label, RenderPart::Legend => ['class' => 'field-label'],
+            default => parent::attributes($part, $node, $context),
+        };
+    }
+
+    public function requiredMarker(Field $field, ThemeContext $context): Html
+    {
+        return new Html('<span class="required-mark" aria-hidden="true">*</span>');
+    }
+}
+
+final class ContractMoneyField extends Field {}

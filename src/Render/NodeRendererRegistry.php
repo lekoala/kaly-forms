@@ -174,7 +174,7 @@ final class NodeRendererRegistry
                     'checked' => (string) $optionValue === $value,
                     ...$context->radioRequiredAttributes($field, $index),
                     'data-kf-field' => $field->name,
-                    ...self::groupItemAttributes($context->controlAttributes($field), $index),
+                    ...self::groupItemAttributes($context->controlAttributes($field, ControlKind::Radio), $index),
                 ])
                 . '> '
                 . $context->e($label)
@@ -195,7 +195,7 @@ final class NodeRendererRegistry
                 'multiple' => true,
                 'size' => $field->size,
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Select),
             ])
             . '>';
         foreach ($field->choices as $optionValue => $choice) {
@@ -227,7 +227,7 @@ final class NodeRendererRegistry
                     'checked' => in_array((string) $optionValue, $selected, true),
                     'data-kf-field' => $field->name,
                     'data-kf-value-kind' => 'list',
-                    ...self::groupItemAttributes($context->controlAttributes($field), $index++),
+                    ...self::groupItemAttributes($context->controlAttributes($field, ControlKind::Checkbox), $index++),
                 ])
                 . '> '
                 . $context->e($label)
@@ -262,7 +262,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -279,7 +279,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -296,7 +296,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -311,7 +311,7 @@ final class NodeRendererRegistry
             . $context->attrs([
                 'id' => $context->controlId($field),
                 'aria-labelledby' => $field->label !== null ? $context->labelId($field) : null,
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Display),
             ])
             . '>'
             . $context->e($value)
@@ -339,7 +339,7 @@ final class NodeRendererRegistry
                 'multiple' => $field->multiple,
                 'data-kf-field' => $field->name,
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::File),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -356,7 +356,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $field->inputType === 'password' ? null : $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -373,7 +373,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -389,7 +389,7 @@ final class NodeRendererRegistry
                 'type' => 'password',
                 'data-kf-field' => $field->name,
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -404,7 +404,7 @@ final class NodeRendererRegistry
                 'name' => $field->name,
                 'data-kf-field' => $field->name,
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Textarea),
             ])
             . '>'
             . $context->e($context->value($field))
@@ -433,7 +433,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 ...$context->ruleAttributes($field),
                 ...$remoteAttrs,
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Select),
             ])
             . '>';
         if ($field->emptyLabel !== null && !self::hasChoice($field->choices, '')) {
@@ -502,7 +502,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'checked' => in_array($context->value($field), [true, 1, '1', 'on'], true),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Checkbox),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -516,7 +516,7 @@ final class NodeRendererRegistry
                 'name' => $field->name,
                 'type' => 'hidden',
                 'value' => $context->textValue($context->value($field)),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Hidden),
             ])
             . '>',
         );
@@ -533,7 +533,7 @@ final class NodeRendererRegistry
                 'data-kf-field' => $field->name,
                 'value' => $context->textValue($context->value($field)),
                 ...$context->ruleAttributes($field),
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Input),
             ])
             . '>';
         return $context->fieldRow($field, $control);
@@ -564,7 +564,7 @@ final class NodeRendererRegistry
                 'id' => $context->controlId($field),
                 'data-kf-field' => $field->name,
                 'value' => $value,
-                ...$context->controlAttributes($field),
+                ...$context->controlAttributes($field, ControlKind::Custom),
             ])
             . '></'
             . $context->e($field->tag)
