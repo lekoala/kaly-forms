@@ -129,8 +129,8 @@ final class RenderingContractTest extends TestCase
     public function testLegacyCustomRendererKeepsWorkingWithoutControlKind(): void
     {
         $renderers = NodeRendererRegistry::defaults();
-        $renderers->register(ContractMoneyField::class, static function (FormNode $node, RenderContext $context): Html {
-            /** @var ContractMoneyField $field */ $field = $node;
+        $renderers->register(TextField::class, static function (FormNode $node, RenderContext $context): Html {
+            /** @var TextField $field */ $field = $node;
             $control = '<output' . $context->attrs($context->controlAttributes($field)) . '>0</output>';
             return $context->fieldRow($field, $control);
         });
@@ -138,12 +138,12 @@ final class RenderingContractTest extends TestCase
         $form = (new FormFactory(profile: new RenderProfile($theme, $renderers)))->create(
             name: 'money-form',
             action: '/money',
-            children: [new ContractMoneyField('amount', label: 'Amount')],
+            children: [new TextField('amount', label: 'Amount')],
         );
 
         $html = (string) $form;
 
-        $this->assertSame([null], $theme->kinds[ContractMoneyField::class] ?? []);
+        $this->assertSame([null], $theme->kinds[TextField::class] ?? []);
         $this->assertStringContainsString('<output', $html);
     }
 
@@ -192,19 +192,19 @@ final class RenderingContractTest extends TestCase
             name: 'mirrors',
             action: '/mirrors',
             children: [
-                $fields->hidden('token'),
+                $fields->hidden('opaque'),
                 $fields->readonly('reference', label: 'Reference'),
                 $fields->customElement('date', 'date-picker', label: 'Date'),
             ],
         );
 
         $html = (string) $form->withState(FormState::from([
-            'token' => 'csrf',
+            'opaque' => 'hidden-value',
             'reference' => 'REF-1',
             'date' => '2026-01-01',
         ]));
 
-        $this->assertMatchesRegularExpression('/<input name="token" type="hidden" value="csrf" class="kind-hidden">/', $html);
+        $this->assertMatchesRegularExpression('/<input name="opaque" type="hidden" value="hidden-value" class="kind-hidden">/', $html);
         $this->assertStringContainsString(
             '<span id="kf-mirrors-reference" aria-labelledby="kf-mirrors-reference-label" class="kind-display">REF-1</span>',
             $html,

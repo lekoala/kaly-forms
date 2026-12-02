@@ -123,7 +123,6 @@ final class RenderContext
         if ($field instanceof RadioGroupField || $field instanceof CheckboxGroupField) {
             unset($aria['aria-describedby']);
         }
-        $controlKind ??= ControlKind::defaultFor($field);
         return [...$aria, ...$this->mergeAttributes($this->attributes(RenderPart::Control, $field, $controlKind), $field->attributes)];
     }
 
