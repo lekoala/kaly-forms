@@ -111,8 +111,20 @@ The release is pre-1.0, but the changes are intended to be additive:
 
 ## Validation performed
 
-- PHPUnit rendering and hardening suites cover the new contracts.
-- PHPStan analyzes `src`, `tests` and `examples`.
-- The showcase is executable as plain PHP and is manually inspectable in a real
-  browser at desktop and mobile widths, in light and dark color schemes, with
-  initial and invalid states, without JavaScript.
+- `composer test` passes in `kaly-forms`: 122 PHPUnit tests / 404 assertions,
+  PHPStan, Mago lint and format checks.
+- The showcase was inspected in a real browser at desktop and mobile widths, in
+  light and dark color schemes, with initial and invalid states and no
+  JavaScript. Both profiles rendered the same field pack; Actual CSS styling,
+  required markers, invalid states, errors, disabled controls and conditional
+  visibility metadata were visible as expected, without duplicate ids or mobile
+  overflow.
+- The branch was copied into the local `vendor/lekoala/kaly-forms` installation
+  of `lekoala/kaly-demo-app` at commit `ae1b16f`. The unmodified demo theme and
+  contact flow passed the complete demo suite: 38 tests / 203 assertions.
+- The demo theme was then temporarily adapted to consume `ControlKind` and
+  `RequiredMarkerProvider` instead of field-class `instanceof` checks. The same
+  38-test suite passed, and the rendered contact page contained three Actual CSS
+  `required-mark` spans, three `.input` controls and one `.textarea` control.
+  That temporary application patch was only validation evidence and is not part
+  of this library pull request.
