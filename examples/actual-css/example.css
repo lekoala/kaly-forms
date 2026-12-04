@@ -1,7 +1,3 @@
-:root {
-  color-scheme: light dark;
-}
-
 body {
   min-block-size: 100vb;
   background: var(--bg, Canvas);

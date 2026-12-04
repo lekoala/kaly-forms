@@ -33,9 +33,7 @@ final class ProjectFeatureRenderer
         $out = '';
         $index = 0;
         foreach ($field->choices as $optionValue => $label) {
-            $controlAttributes = $context->controlAttributes($field, ControlKind::Checkbox);
-            unset($controlAttributes['aria-describedby']); // the fieldset owns help/error associations
-            $controlAttributes = self::groupItemAttributes($controlAttributes, $index);
+            $controlAttributes = $context->groupItemControlAttributes($field, ControlKind::Checkbox, $index);
 
             $out .=
                 '<label'
@@ -60,17 +58,5 @@ final class ProjectFeatureRenderer
             $out = '<div class="cluster">' . $out . '</div>';
         }
         return $context->fieldGroup($field, $out);
-    }
-
-    /**
-     * @param array<string,string|int|float|bool|null> $attributes
-     * @return array<string,string|int|float|bool|null>
-     */
-    private static function groupItemAttributes(array $attributes, int $index): array
-    {
-        if (isset($attributes['id']) && $attributes['id'] !== '') {
-            $attributes['id'] .= '-' . $index;
-        }
-        return $attributes;
     }
 }

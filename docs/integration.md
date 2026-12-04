@@ -15,7 +15,7 @@ $result = $inputs->mapResult($request, RegistrationInput::class);
 
 $state = FormState::from(
     values: $result->values(),
-    errors: KalyFormErrors::fromValidation($result->validation()),
+    errors: KalyFormErrors::fromValidation($result->validation(), $violationMessages),
 );
 
 $form = $registrationForm->create(/* presentation definition */)
@@ -49,6 +49,38 @@ iteration intentionally does not add a mandatory Kaly dependency or a bridge
 package for one adapter. If the same helper proves useful across several Kaly
 applications, it belongs in a separate optional Kaly-side proposal, not in this
 core package.
+
+The generic error boundary is already `FormError` plus `FormState`: they carry
+display-ready messages, optional field names and optional codes without knowing
+any validator. There is no separate `FormErrors` collection to promote because
+`FormState` already owns that list. Presentation of those errors belongs to the
+renderer/theme, business validation belongs to the application, and conversion
+from framework violations remains an optional adapter responsibility.
+
+A Kaly-side adapter is only a few lines because translation stays explicit:
+
+```php
+final class KalyFormErrors
+{
+    /** @return list<FormError> */
+    public static function fromValidation(
+        ValidationResult $result,
+        ViolationMessageResolver $messages,
+    ): array {
+        return array_map(
+            static fn(Violation $violation): FormError => new FormError(
+                message: $messages->resolve($violation),
+                field: $violation->field,
+                code: $violation->code,
+            ),
+            $result->violations(),
+        );
+    }
+}
+```
+
+That class may live in the application or in a separate optional Kaly bridge;
+it must not become a required dependency of `kaly-forms`.
 
 Kaly integration may additionally provide:
 
@@ -198,7 +230,9 @@ A typical profile is mostly shared defaults:
 
 For example, an Actual CSS theme can decide label/help/error/control classes and invalid-state attributes, while a Bootstrap integration additionally overrides the checkbox and group renderers for their specific structures. Both ship as `RenderProfile` values; the core never knows these frameworks.
 
-[`../examples/actual-css/index.php`](../examples/actual-css/index.php) is a standalone plain-PHP rendering testbed. It vendors the published Actual CSS 0.22.0 stylesheet, renders the same definition and state through the default and Actual profiles, demonstrates `ControlKind`-based decoration, uses `RequiredMarkerProvider`, substitutes the date implementation through `FieldTypes`, and overrides only the radio/checkbox-group renderers where Actual CSS needs a different item structure. It is a copyable example, not a mandatory Actual CSS integration.
+Actual CSS is the one design-system profile shipped by the package because it has repeated consumers, but it remains optional: `Kaly\Forms\Theme\ActualProfile` composes the existing renderer with `ActualTheme` and narrow choice-control structural overrides. It emits class names only and neither requires nor distributes Actual CSS. The tested upstream baseline is Actual CSS 0.22.0. See [`integrations/actual-css.md`](integrations/actual-css.md) for the minimal plain-PHP recipe.
+
+[`../examples/actual-css/index.php`](../examples/actual-css/index.php) is a standalone plain-PHP rendering testbed. It vendors the published Actual CSS 0.22.0 stylesheet, renders the same definition and state through the default and Actual profiles, demonstrates `ControlKind`-based decoration, uses `RequiredMarkerProvider`, substitutes the date implementation through `FieldTypes`, and consumes the same shipped `ActualProfile` as an application. Only the showcase-specific semantic card/chip renderers remain in the example.
 
 Semantic application widgets can still use custom `Field` types where the control itself is meaningfully different.
 

@@ -204,7 +204,10 @@ Custom radio-like single-choice renderers can also reuse
 native `required` only on the first control of the group, and preserves the
 conditional `data-kf-required`/`aria-required` contract. The Actual CSS
 choice-cards example uses this for a custom semantic field rendered either as
-plain radios or as card markup.
+plain radios or as card markup. `groupItemControlAttributes()` centralizes the
+same per-item id suffixing and fieldset-owned generated help/error association
+for custom radio/checkbox-like groups, while explicit descriptions stay on the
+controls.
 
 ### Required markers
 
@@ -222,7 +225,8 @@ technology does not depend on the visual marker.
 
 When the design system requires real marker markup — Actual CSS documents a
 `<span class="required-mark" aria-hidden="true">` inside the label — implement
-the narrow optional `RequiredMarkerProvider` interface on the theme:
+the narrow optional `RequiredMarkerProvider` interface on the theme. This is
+what the shipped `Kaly\Forms\Theme\ActualTheme` does:
 
 ```php
 final readonly class ActualTheme implements FormTheme, RequiredMarkerProvider
@@ -332,8 +336,16 @@ $profile = new RenderProfile($actualTheme, $actualRenderers);
 $styled = (new FormFactory(profile: $profile))->create(name: 'registration', action: '/registrations', children: [...]);
 ```
 
+For Actual CSS, the reusable shipped composition is directly available:
+
+```php
+use Kaly\Forms\Theme\ActualProfile;
+
+$styled = (new FormFactory(profile: ActualProfile::create()))->create(...);
+```
+
 The form definitions and state remain unchanged.
 
-This is the intended seam for any design system or CSS framework. Actual CSS is only one illustrative example: the same profile mechanism can carry Bootstrap, Tailwind, Pico, a company design system, or plain semantic HTML. The library has no dependency on any of them.
+This is the intended seam for any design system or CSS framework. The same profile mechanism can carry Bootstrap, Tailwind, Pico, a company design system, or plain semantic HTML. Shipping `ActualProfile` does not make Actual CSS a dependency: it is only a class/markup contract, while applications own the stylesheet.
 
 Rule of thumb: if only styling changes, change the theme; if markup structure changes, replace the node renderer. A profile is typically 90% default renderers plus a theme plus a few structural overrides.

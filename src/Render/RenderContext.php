@@ -252,6 +252,27 @@ final class RenderContext
     }
 
     /**
+     * Control attributes for one item of a radio/checkbox-like group. Generated
+     * help/error descriptions stay on the wrapping fieldset, explicit
+     * descriptions are preserved, and a custom id is suffixed instead of
+     * duplicated on every item.
+     *
+     * @return array<string,string|int|float|bool|null>
+     */
+    public function groupItemControlAttributes(Field $field, ?ControlKind $controlKind, int $index): array
+    {
+        $attributes = $this->controlAttributes($field, $controlKind);
+        $generatedDescription = $this->ariaAttributes($field)['aria-describedby'] ?? null;
+        if ($generatedDescription !== null && ($attributes['aria-describedby'] ?? null) === $generatedDescription) {
+            unset($attributes['aria-describedby']);
+        }
+        if (isset($attributes['id']) && $attributes['id'] !== '') {
+            $attributes['id'] = $attributes['id'] . '-' . $index;
+        }
+        return $attributes;
+    }
+
+    /**
      * Error/help association for the control: aria-invalid and
      * aria-describedby pointing at the ids fieldRow()/fieldGroup() emit.
      *
@@ -383,16 +404,18 @@ final class RenderContext
 
     /**
      * Semantic group wrapper: fieldset + legend, no for/id association.
-     * Used for radio/checkbox groups which are multiple controls; help and
-     * errors are referenced from the fieldset.
+     * Custom structural renderers may pass additional fieldset attributes
+     * (merged with the theme) for design-system compositions.
+     *
+     * @param array<string,string|int|float|bool|null> $fieldsetAttributes
      */
-    public function fieldGroup(Field $field, string $control): Html
+    public function fieldGroup(Field $field, string $control, array $fieldsetAttributes = []): Html
     {
         $aria = $this->ariaAttributes($field);
         $out =
             '<fieldset'
             . $this->attrs([
-                ...$this->attributes(RenderPart::Fieldset, $field),
+                ...$this->mergeAttributes($this->attributes(RenderPart::Fieldset, $field), $fieldsetAttributes),
                 ...$this->conditionAttributes($field->visibleWhen),
                 'aria-describedby' => $aria['aria-describedby'],
             ])
@@ -411,7 +434,12 @@ final class RenderContext
         return new Html($out . '</fieldset>');
     }
 
-    private function requiredMarker(Field $field): string
+    /**
+     * Required marker supplied by the theme, or an empty string when the
+     * theme has no marker or the field is not required. Custom choice-control
+     * renderers can reuse it without duplicating required-rule inspection.
+     */
+    public function requiredMarker(Field $field): string
     {
         if (!$this->theme instanceof RequiredMarkerProvider) {
             return '';
@@ -428,7 +456,7 @@ final class RenderContext
      * No role="alert" here: every error would be announced at once on load;
      * the global error summary is the live announcement.
      */
-    private function fieldMessages(Field $field): string
+    public function fieldMessages(Field $field): string
     {
         $out = '';
         if ($field->help !== null) {

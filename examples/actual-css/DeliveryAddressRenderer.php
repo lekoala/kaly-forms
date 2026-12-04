@@ -33,9 +33,7 @@ final class DeliveryAddressRenderer
         $out = '';
         $index = 0;
         foreach ($field->choices as $optionValue => $choice) {
-            $controlAttributes = $context->controlAttributes($field, ControlKind::Radio);
-            unset($controlAttributes['aria-describedby']); // the fieldset owns help/error associations
-            $controlAttributes = self::groupItemAttributes($controlAttributes, $index);
+            $controlAttributes = $context->groupItemControlAttributes($field, ControlKind::Radio, $index);
 
             $out .=
                 '<label'
@@ -65,18 +63,6 @@ final class DeliveryAddressRenderer
             $out .= '</label>';
             $index++;
         }
-        return $context->fieldGroup($field, $out);
-    }
-
-    /**
-     * @param array<string,string|int|float|bool|null> $attributes
-     * @return array<string,string|int|float|bool|null>
-     */
-    private static function groupItemAttributes(array $attributes, int $index): array
-    {
-        if (isset($attributes['id']) && $attributes['id'] !== '') {
-            $attributes['id'] .= '-' . $index;
-        }
-        return $attributes;
+        return $context->fieldGroup($field, $out, $cards ? ['class' => 'flush stack'] : []);
     }
 }

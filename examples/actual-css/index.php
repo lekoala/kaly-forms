@@ -3,8 +3,6 @@
 declare(strict_types=1);
 
 require dirname(__DIR__, 2) . '/vendor/autoload.php';
-require_once __DIR__ . '/ActualTheme.php';
-require_once __DIR__ . '/ActualProfile.php';
 require_once __DIR__ . '/DeliveryAddressField.php';
 require_once __DIR__ . '/DeliveryAddressRenderer.php';
 require_once __DIR__ . '/ProjectFeatureField.php';
@@ -12,7 +10,6 @@ require_once __DIR__ . '/ProjectFeatureRenderer.php';
 require_once __DIR__ . '/ShowcaseDateField.php';
 
 use Kaly\Forms\Action\SubmitAction;
-use Kaly\Forms\Examples\ActualCss\ActualProfile;
 use Kaly\Forms\Examples\ActualCss\DeliveryAddressField;
 use Kaly\Forms\Examples\ActualCss\DeliveryAddressRenderer;
 use Kaly\Forms\Examples\ActualCss\ProjectFeatureField;
@@ -34,6 +31,7 @@ use Kaly\Forms\Node\Text;
 use Kaly\Forms\Render\DefaultTheme;
 use Kaly\Forms\Render\NodeRendererRegistry;
 use Kaly\Forms\Render\RenderProfile;
+use Kaly\Forms\Theme\ActualProfile;
 
 function showcaseFields(): Fields
 {
@@ -258,7 +256,11 @@ $plainForm = (new FormFactory(profile: $plainProfile))->create(
     actions: [new SubmitAction('save', 'Save showcase')],
 )->withState($state);
 
-$actualForm = (new FormFactory(profile: ActualProfile::create()))->create(
+$actualProfile = ActualProfile::create();
+$actualProfile->renderers->register(DeliveryAddressField::class, DeliveryAddressRenderer::cards(...));
+$actualProfile->renderers->register(ProjectFeatureField::class, ProjectFeatureRenderer::chips(...));
+
+$actualForm = (new FormFactory(profile: $actualProfile))->create(
     name: 'actual-showcase',
     action: '/showcase',
     children: $children,
