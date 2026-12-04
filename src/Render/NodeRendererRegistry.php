@@ -174,7 +174,7 @@ final class NodeRendererRegistry
                     'checked' => (string) $optionValue === $value,
                     ...$context->radioRequiredAttributes($field, $index),
                     'data-kf-field' => $field->name,
-                    ...self::groupItemAttributes($context->controlAttributes($field, $context->inputControlKind($field, 'radio')), $index),
+                    ...$context->groupItemControlAttributes($field, $context->inputControlKind($field, 'radio'), $index),
                 ])
                 . '> '
                 . $context->e($label)
@@ -227,31 +227,13 @@ final class NodeRendererRegistry
                     'checked' => in_array((string) $optionValue, $selected, true),
                     'data-kf-field' => $field->name,
                     'data-kf-value-kind' => 'list',
-                    ...self::groupItemAttributes(
-                        $context->controlAttributes($field, $context->inputControlKind($field, 'checkbox')),
-                        $index++,
-                    ),
+                    ...$context->groupItemControlAttributes($field, $context->inputControlKind($field, 'checkbox'), $index++),
                 ])
                 . '> '
                 . $context->e($label)
                 . '</label>';
         }
         return $context->fieldGroup($field, $out);
-    }
-
-    /**
-     * Control attributes shared by every box of a group: a custom id would be
-     * duplicated, so it is suffixed with the item index.
-     *
-     * @param array<string,string|int|float|bool|null> $attributes
-     * @return array<string,string|int|float|bool|null>
-     */
-    private static function groupItemAttributes(array $attributes, int $index): array
-    {
-        if (isset($attributes['id']) && $attributes['id'] !== '') {
-            $attributes['id'] = $attributes['id'] . '-' . $index;
-        }
-        return $attributes;
     }
 
     private static function renderTimeControl(TimeField $field, RenderContext $context): Html

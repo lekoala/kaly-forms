@@ -8,6 +8,7 @@ A deliberately small library for **framework-independent, server-first form pres
 - [`docs/forms.md`](docs/forms.md) — defining, rendering and extending forms
 - [`docs/interactions.md`](docs/interactions.md) — autocomplete, conditions, custom elements and multi-step boundaries
 - [`docs/integration.md`](docs/integration.md) — Kaly, Slim, Twig/Latte and design-system integration
+- [`docs/integrations/actual-css.md`](docs/integrations/actual-css.md) — reusable optional Actual CSS profile
 - [`docs/decisions.md`](docs/decisions.md) — design rationale and explicit non-goals
 - [`docs/rendering-consolidation.md`](docs/rendering-consolidation.md) — evidence and compatibility report for the rendering contract
 - [`AGENTS.md`](AGENTS.md) — invariants and contribution guidance
@@ -69,7 +70,15 @@ $form = $forms->create(
 
 ### 3. Rendering testbed
 
-`examples/actual-css/index.php` renders the same complete field-pack definition and `FormState` through the default profile and an example Actual CSS profile. It is plain PHP, uses a versioned vendored Actual CSS 0.22.0 asset, and demonstrates control metadata, required markers, renderer replacement and `FieldTypes` substitution without making Actual CSS a dependency.
+`examples/actual-css/index.php` renders the same complete field-pack definition and `FormState` through the default profile and the reusable `Kaly\Forms\Theme\ActualProfile`. It is plain PHP, uses a versioned vendored Actual CSS 0.22.0 asset, and demonstrates control metadata, required markers, renderer replacement and `FieldTypes` substitution without making Actual CSS a dependency. Applications can consume the same profile directly:
+
+```php
+use Kaly\Forms\Theme\ActualProfile;
+
+$forms = new FormFactory(profile: ActualProfile::create());
+```
+
+See [`docs/integrations/actual-css.md`](docs/integrations/actual-css.md) for the minimal integration recipe and tested version.
 
 ### 4. Custom field type
 

@@ -4,6 +4,11 @@ This report records the outcome of validating `kaly-forms` against the real
 Kaly demo integration and the standalone Actual CSS showcase in
 `examples/actual-css/`.
 
+> Update: the stable rendering contract validated here has since been promoted
+> to `Kaly\Forms\Theme\ActualTheme` and `ActualProfile`. The showcase now
+> consumes those shipped classes; only application-specific card/chip semantic
+> fields remain examples. See `integrations/actual-css.md`.
+
 ## Evidence used
 
 The demo application integration (`lekoala/kaly-demo-app`, reference commit

@@ -4,6 +4,48 @@ All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and is currently pre-1.0: the public
 API may change between minor releases until 1.0.
 
+## Unreleased
+
+### Added
+
+- `Kaly\Forms\Theme\ActualTheme`: reusable optional Actual CSS decoration
+  theme implementing the existing `FormTheme` and `RequiredMarkerProvider`
+  contracts. It emits the Actual CSS class contract only; the stylesheet is
+  still application-owned and no Composer dependency is added.
+- `Kaly\Forms\Theme\ActualProfile`: reusable composition of the existing
+  renderer machinery with `ActualTheme`, default node renderers and narrow
+  Actual CSS structural overrides for standalone checkboxes, radio groups and
+  checkbox groups (`.choice` plus `.stack.tight`). This is not a separate form
+  renderer and preserves the `data-kf-*` progressive-enhancement contract.
+- `RenderContext::groupItemControlAttributes()` for custom radio/checkbox-like
+  group renderers: per-item id suffixing plus fieldset-owned help/error
+  association without duplicating renderer plumbing.
+- `RenderContext::requiredMarker()` and `fieldMessages()` are public extension
+  helpers for narrow structural renderers that must change label/control
+  composition while keeping theme and accessibility ownership centralized.
+- `RenderContext::fieldGroup()` accepts optional additional fieldset attributes
+  for design-system compositions such as Actual CSS `flush stack` choice-card
+  groups.
+- `docs/integrations/actual-css.md`: minimal plain-PHP integration recipe,
+  extension guidance and tested Actual CSS baseline (0.22.0).
+
+### Changed
+
+- The Actual CSS showcase consumes the shipped `ActualProfile` instead of a
+  copied example theme/profile. Only showcase-specific semantic card/chip
+  fields and renderers remain in `examples/`.
+- Standalone Actual CSS checkboxes render as inline `.choice` labels so the
+  label spacing follows the upstream design-system contract.
+
+### Compatibility notes
+
+- The default profile and `FormTheme` contract are unchanged.
+- New `RenderContext` parameters are optional trailing parameters; existing
+  renderers calling `fieldGroup($field, $control)` remain source-compatible.
+- The previously documented `FormError`/`FormState` boundary remains the
+  generic error-handling API. No framework-specific `FormErrors` adapter or
+  Kaly dependency is introduced.
+
 ## 0.3.0
 
 ### Added

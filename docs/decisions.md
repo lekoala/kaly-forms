@@ -101,8 +101,30 @@ remains the smaller and more compatible extension point.
 
 The reusable helpers added to `RenderContext` are different in kind: they do
 not create a rendering role or policy. They centralize effective input-type
-classification and password-value omission so custom input renderers do not
-have to duplicate security-sensitive logic.
+classification, password-value omission and group-item id/aria plumbing so
+custom input or choice renderers do not have to duplicate security- and
+accessibility-sensitive logic.
+
+## Why ship an Actual CSS profile but no design-system dependency?
+
+The first Actual CSS integration was deliberately a copyable example. Once a
+second real consumer copied the same classes, the stable part crossed the
+threshold for reuse: class names per `RenderPart`, required-marker markup, and
+the narrow `.choice`/`.stack.tight` structures required by Actual CSS. Those
+parts now ship as `Kaly\Forms\Theme\ActualTheme` and `ActualProfile`.
+
+This does not invert the dependency direction. Actual CSS remains responsible
+for visual design and distribution of its stylesheet; kaly-forms only emits
+HTML and state metadata. `ActualProfile` is a composition of the existing
+`HtmlRenderer` extension points, not a parallel form renderer, and applications
+that do not use Actual CSS never load or install anything else.
+
+Example-specific pieces stay examples: semantic card/chip fields and their
+renderers belong to the showcase/application. Likewise no `FormErrors` helper
+is promoted merely to convert framework violations: `FormError` and `FormState`
+are already the generic framework-independent error boundary, while Kaly (or
+another validator) conversion remains an optional adapter owned outside the
+core.
 
 ## Why a required-marker provider instead of field metadata?
 
