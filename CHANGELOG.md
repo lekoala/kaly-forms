@@ -4,7 +4,7 @@ All notable changes to this project are documented here. This project follows
 [Semantic Versioning](https://semver.org/) and is currently pre-1.0: the public
 API may change between minor releases until 1.0.
 
-## Unreleased
+## 0.4.0
 
 ### Added
 
@@ -18,8 +18,8 @@ API may change between minor releases until 1.0.
   checkbox groups (`.choice` plus `.stack.tight`). This is not a separate form
   renderer and preserves the `data-kf-*` progressive-enhancement contract.
 - `RenderContext::groupItemControlAttributes()` for custom radio/checkbox-like
-  group renderers: per-item id suffixing plus fieldset-owned help/error
-  association without duplicating renderer plumbing.
+  group renderers: per-item id suffixing plus fieldset-owned generated
+  help/error association, while explicit descriptions stay on the controls.
 - `RenderContext::requiredMarker()` and `fieldMessages()` are public extension
   helpers for narrow structural renderers that must change label/control
   composition while keeping theme and accessibility ownership centralized.
@@ -27,7 +27,8 @@ API may change between minor releases until 1.0.
   for design-system compositions such as Actual CSS `flush stack` choice-card
   groups.
 - `docs/integrations/actual-css.md`: minimal plain-PHP integration recipe,
-  extension guidance and tested Actual CSS baseline (0.22.0).
+  extension guidance, tested Actual CSS baseline (0.22.0) and its explicit
+  `data-theme` light/dark mechanism.
 
 ### Changed
 
@@ -36,6 +37,14 @@ API may change between minor releases until 1.0.
   fields and renderers remain in `examples/`.
 - Standalone Actual CSS checkboxes render as inline `.choice` labels so the
   label spacing follows the upstream design-system contract.
+
+### Fixed
+
+- Grouped radio/checkbox controls preserve explicitly supplied field or theme
+  `aria-describedby` references while generated help/error descriptions remain
+  owned by the wrapping fieldset.
+- The Actual CSS showcase no longer redeclares a competing root `color-scheme`
+  rule, so the upstream `<html data-theme="dark">` override works as documented.
 
 ### Compatibility notes
 

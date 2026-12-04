@@ -73,6 +73,7 @@ $form = $forms->create(
 `examples/actual-css/index.php` renders the same complete field-pack definition and `FormState` through the default profile and the reusable `Kaly\Forms\Theme\ActualProfile`. It is plain PHP, uses a versioned vendored Actual CSS 0.22.0 asset, and demonstrates control metadata, required markers, renderer replacement and `FieldTypes` substitution without making Actual CSS a dependency. Applications can consume the same profile directly:
 
 ```php
+use Kaly\Forms\FormFactory;
 use Kaly\Forms\Theme\ActualProfile;
 
 $forms = new FormFactory(profile: ActualProfile::create());

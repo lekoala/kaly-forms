@@ -35,6 +35,13 @@ Include Actual CSS in the page yourself, for example:
 <link rel="stylesheet" href="/assets/actual-css/0.22.0/actual.full.min.css">
 ```
 
+Actual CSS 0.22.0 uses `color-scheme` and `light-dark()` rather than
+`prefers-color-scheme` media queries. Its default `:root` rule follows the
+operating system automatically, while `<html data-theme="light">` or
+`<html data-theme="dark">` is the explicit application-controlled override.
+The showcase exercises that explicit root mechanism; applications should avoid
+redeclaring a competing `:root { color-scheme: ... }` rule after the library.
+
 There is no separate `ActualRenderer` and no JavaScript runtime requirement.
 `ActualProfile::create()` composes the existing `HtmlRenderer` machinery with:
 
@@ -62,7 +69,8 @@ $forms = new FormFactory(profile: $profile);
 ```
 
 For grouped custom choices, `RenderContext::groupItemControlAttributes()`
-centralizes per-item ids and keeps help/error descriptions on the fieldset.
+centralizes per-item ids, keeps generated help/error descriptions on the
+fieldset and preserves explicit descriptions on the controls.
 `RenderContext::radioRequiredAttributes()` preserves the native/deferred
 required contract for single-choice groups. `fieldGroup()` accepts optional
 fieldset attributes when a custom structure needs a documented design-system

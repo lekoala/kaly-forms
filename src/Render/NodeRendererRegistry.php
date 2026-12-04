@@ -163,8 +163,8 @@ final class NodeRendererRegistry
     {
         $value = $context->textValue($context->value($field));
         $out = '';
-        foreach (array_values($field->choices) as $index => $label) {
-            $optionValue = array_keys($field->choices)[$index];
+        $index = 0;
+        foreach ($field->choices as $optionValue => $label) {
             $out .=
                 '<label><input'
                 . $context->attrs([
@@ -179,6 +179,7 @@ final class NodeRendererRegistry
                 . '> '
                 . $context->e($label)
                 . '</label>';
+            $index++;
         }
         return $context->fieldGroup($field, $out);
     }

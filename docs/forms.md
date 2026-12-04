@@ -205,8 +205,9 @@ native `required` only on the first control of the group, and preserves the
 conditional `data-kf-required`/`aria-required` contract. The Actual CSS
 choice-cards example uses this for a custom semantic field rendered either as
 plain radios or as card markup. `groupItemControlAttributes()` centralizes the
-same per-item id suffixing and fieldset-owned help/error association for custom
-radio/checkbox-like groups.
+same per-item id suffixing and fieldset-owned generated help/error association
+for custom radio/checkbox-like groups, while explicit descriptions stay on the
+controls.
 
 ### Required markers
 

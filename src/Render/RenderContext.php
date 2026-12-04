@@ -252,16 +252,20 @@ final class RenderContext
     }
 
     /**
-     * Control attributes for one item of a radio/checkbox-like group. Help
-     * and error descriptions stay on the wrapping fieldset, and a custom id
-     * is suffixed instead of duplicated on every item.
+     * Control attributes for one item of a radio/checkbox-like group. Generated
+     * help/error descriptions stay on the wrapping fieldset, explicit
+     * descriptions are preserved, and a custom id is suffixed instead of
+     * duplicated on every item.
      *
      * @return array<string,string|int|float|bool|null>
      */
     public function groupItemControlAttributes(Field $field, ?ControlKind $controlKind, int $index): array
     {
         $attributes = $this->controlAttributes($field, $controlKind);
-        unset($attributes['aria-describedby']);
+        $generatedDescription = $this->ariaAttributes($field)['aria-describedby'] ?? null;
+        if ($generatedDescription !== null && ($attributes['aria-describedby'] ?? null) === $generatedDescription) {
+            unset($attributes['aria-describedby']);
+        }
         if (isset($attributes['id']) && $attributes['id'] !== '') {
             $attributes['id'] = $attributes['id'] . '-' . $index;
         }

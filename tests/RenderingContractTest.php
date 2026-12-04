@@ -267,6 +267,7 @@ final class RenderingContractTest extends TestCase
                 required: true,
                 visibleWhen: Condition::equals('kind', 'pro'),
             ),
+            $fields->checkbox('terms', label: 'Terms', required: true, visibleWhen: Condition::equals('kind', 'pro')),
         ]);
 
         $html = (string) $form;
@@ -279,7 +280,49 @@ final class RenderingContractTest extends TestCase
             '/<input(?=[^>]*name="level")(?=[^>]*data-kf-required)(?=[^>]*aria-required="true")[^>]*>/',
             $html,
         );
+        $this->assertMatchesRegularExpression(
+            '/<input(?=[^>]*name="terms")(?=[^>]*data-kf-required)(?=[^>]*aria-required="true")[^>]*>/',
+            $html,
+        );
+        $this->assertDoesNotMatchRegularExpression('/<input(?=[^>]*name="terms")(?=[^>]*\srequired[\s>])[^>]*>/', $html);
         $this->assertDoesNotMatchRegularExpression('/<input(?=[^>]*name="channels\[\]")(?=[^>]*aria-required)[^>]*>/', $html);
+    }
+
+    public function testGroupItemsPreserveExplicitThemeAndFieldAriaDescriptions(): void
+    {
+        $fields = new Fields();
+        $theme = new class extends DefaultTheme {
+            public function attributes(RenderPart $part, ?FormNode $node, ThemeContext $context): array
+            {
+                $attributes = parent::attributes($part, $node, $context);
+                if ($part === RenderPart::Control && $node instanceof RadioGroupField) {
+                    $attributes['aria-describedby'] = 'theme-note';
+                }
+                return $attributes;
+            }
+        };
+        $form = (new FormFactory(profile: new RenderProfile($theme, NodeRendererRegistry::defaults())))->create(
+            name: 'aria',
+            action: '/aria',
+            children: [
+                $fields->radio('themed', label: 'Themed', choices: ['a' => 'A', 'b' => 'B'], help: 'Pick one'),
+                $fields->radio('fielded', label: 'Fielded', choices: ['a' => 'A', 'b' => 'B'], help: 'Pick one', attributes: [
+                    'aria-describedby' => 'field-note',
+                ]),
+            ],
+        )->withState(FormState::from(errors: [
+            new FormError('Choose one', 'themed'),
+            new FormError('Choose one', 'fielded'),
+        ]));
+
+        $html = (string) $form;
+
+        $this->assertSame(2, substr_count($html, 'aria-describedby="theme-note"'));
+        $this->assertSame(2, substr_count($html, 'aria-describedby="field-note"'));
+        $this->assertStringContainsString('aria-describedby="kf-aria-themed-help kf-aria-themed-error-0"><legend>', $html);
+        $this->assertStringContainsString('aria-describedby="kf-aria-fielded-help kf-aria-fielded-error-0"><legend>', $html);
+        $this->assertSame(1, substr_count($html, 'aria-describedby="kf-aria-themed-help'));
+        $this->assertSame(1, substr_count($html, 'aria-describedby="kf-aria-fielded-help'));
     }
 
     public function testHiddenSubmissionMirrorsAreNotDecoratedAsVisibleControls(): void

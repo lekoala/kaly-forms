@@ -52,8 +52,8 @@ final class ActualProfile
     {
         $selected = $radio ? [$context->textValue($context->value($field))] : $context->listValues($field);
         $out = '';
-        foreach (array_values($field->choices) as $index => $label) {
-            $optionValue = array_keys($field->choices)[$index];
+        $index = 0;
+        foreach ($field->choices as $optionValue => $label) {
             $controlAttributes = $context->groupItemControlAttributes(
                 $field,
                 $context->inputControlKind($field, $radio ? 'radio' : 'checkbox'),
@@ -77,6 +77,7 @@ final class ActualProfile
                 . '> <span>'
                 . $context->e($label)
                 . '</span></label>';
+            $index++;
         }
         return $context->fieldGroup($field, '<div class="stack tight">' . $out . '</div>');
     }
